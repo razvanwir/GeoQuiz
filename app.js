@@ -1357,7 +1357,6 @@ function xmasInitialEnabled() {
 }
 
 let xmasSnow = null; // { stop() } cât timp ninge
-
 function xmasStartSnow() {
   const canvas = $("snow-canvas");
   if (!canvas || typeof canvas.getContext !== "function") return;
@@ -1380,16 +1379,20 @@ function xmasStartSnow() {
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Densitate modestă, plafonată: lin pe mobil, fără să mănânce bateria.
-    const count = Math.min(90, Math.round(width / 14));
-    flakes = Array.from({ length: count }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: 1 + Math.random() * 2.2,
-      speed: 18 + Math.random() * 34,       // px/s, cădere lină
-      sway: 8 + Math.random() * 16,          // px, legănare laterală
-      phase: Math.random() * Math.PI * 2,
-      alpha: 0.35 + Math.random() * 0.5,
-    }));
+    const count = Math.min(42, Math.max(18, Math.round(width / 34)));
+    flakes = Array.from({ length: count }, () => {
+      const depth = Math.random(); // 0 = departe (mic, lent, palid), 1 = aproape
+      return {
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 0.6 + depth * 0.9,
+        speed: 10 + depth * 26,              // px/s, cădere lină
+        sway: 6 + Math.random() * 14,        // px, legănare laterală
+        phase: Math.random() * Math.PI * 2,
+        swaySpeed: 0.25 + Math.random() * 0.35,
+        alpha: 0.15 + depth * 0.35,
+      };
+    });
   }
 
   function frame(now) {
@@ -1400,9 +1403,11 @@ function xmasStartSnow() {
     ctx.fillStyle = "#ffffff";
     for (const f of flakes) {
       f.y += f.speed * dt;
-      f.phase += dt * 0.9;
+      f.x += 3.5 * dt; // vânt ușor
+      f.phase += dt * f.swaySpeed;
       if (f.y > height + 4) { f.y = -4; f.x = Math.random() * width; }
-      const x = f.x + Math.sin(f.phase) * f.sway * 0.35;
+      if (f.x > width + 4) f.x = -4;
+      const x = f.x + Math.sin(f.phase) * f.sway * 0.15;
       ctx.globalAlpha = f.alpha;
       ctx.beginPath();
       ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
