@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GeoQuiz România — joc de geografie pentru bacalaureat: județe, reședințe, relief, râuri și orașe.">
+  <title>GeoQuiz România — Geografie pentru bac</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="flag-bar" aria-hidden="true"></div>
+
+  <main class="app">
+    <header class="app-header">
+      <h1>GeoQuiz <span>România</span></h1>
+      <p class="tagline">Geografie pentru bac, fără toceală plictisitoare.</p>
+    </header>
+
+    <!-- Start screen -->
+    <section id="screen-start" class="screen">
+      <p class="intro">
+        10 întrebări, 15 secunde fiecare. Răspunzi rapid, primești puncte bonus.
+        Ține streak-ul aprins și bate-ți recordul!
+      </p>
+
+      <div class="modes" role="group" aria-label="Alege modul de joc">
+        <button class="mode-card" data-mode="judete" type="button">
+          <span class="mode-icon" aria-hidden="true">🗺️</span>
+          <span class="mode-title">Județe &amp; reședințe</span>
+          <span class="mode-desc">Toate cele 41 de județe + Bucureștiul</span>
+        </button>
+        <button class="mode-card" data-mode="relief" type="button">
+          <span class="mode-icon" aria-hidden="true">⛰️</span>
+          <span class="mode-title">Relief &amp; râuri</span>
+          <span class="mode-desc">Munți, vârfuri, râuri, Delta Dunării</span>
+        </button>
+        <button class="mode-card" data-mode="orase" type="button">
+          <span class="mode-icon" aria-hidden="true">🏙️</span>
+          <span class="mode-title">Orașe</span>
+          <span class="mode-desc">Orașe, regiuni și vecini</span>
+        </button>
+        <button class="mode-card mode-card--mix" data-mode="mix" type="button">
+          <span class="mode-icon" aria-hidden="true">🔥</span>
+          <span class="mode-title">Mix total</span>
+          <span class="mode-desc">Din toate categoriile, ca la bac</span>
+        </button>
+      </div>
+
+      <p id="highscore-start" class="highscore" hidden></p>
+      <p class="hint">Sfat: poți răspunde și cu tastele <kbd>1</kbd>–<kbd>4</kbd>.</p>
+    </section>
+
+    <!-- Game screen -->
+    <section id="screen-game" class="screen" hidden>
+      <div class="hud">
+        <div class="hud-item">
+          <span class="hud-label">Întrebarea</span>
+          <span id="hud-progress" class="hud-value">1/10</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Scor</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Streak</span>
+          <span id="hud-streak" class="hud-value">—</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Timp</span>
+          <span id="hud-time" class="hud-value">15</span>
+        </div>
+      </div>
+
+      <div class="timer-track" aria-hidden="true">
+        <div id="timer-bar" class="timer-bar"></div>
+      </div>
+
+      <p id="question-category" class="question-category"></p>
+      <h2 id="question-text" class="question-text"></h2>
+
+      <div id="answers" class="answers" role="group" aria-label="Variante de răspuns"></div>
+
+      <div id="feedback" class="feedback" hidden>
+        <p id="feedback-title" class="feedback-title"></p>
+        <p id="feedback-fact" class="feedback-fact"></p>
+        <button id="btn-next" class="btn-primary" type="button">Următoarea întrebare →</button>
+      </div>
+    </section>
+
+    <!-- End screen -->
+    <section id="screen-end" class="screen" hidden>
+      <h2 class="end-title">Rundă terminată!</h2>
+      <p id="end-grade" class="end-grade"></p>
+
+      <div class="end-stats">
+        <div class="stat">
+          <span id="stat-score" class="stat-value">0</span>
+          <span class="stat-label">Scor final</span>
+        </div>
+        <div class="stat">
+          <span id="stat-accuracy" class="stat-value">0%</span>
+          <span class="stat-label">Acuratețe</span>
+        </div>
+        <div class="stat">
+          <span id="stat-streak" class="stat-value">0</span>
+          <span class="stat-label">Cel mai bun streak</span>
+        </div>
+      </div>
+
+      <p id="end-record" class="end-record" hidden>🏆 Record nou! Ai bătut scorul tău cel mai bun.</p>
+      <p id="highscore-end" class="highscore" hidden></p>
+
+      <div class="end-actions">
+        <button id="btn-again" class="btn-primary" type="button">Joacă din nou</button>
+        <button id="btn-menu" class="btn-secondary" type="button">Schimbă modul</button>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <p>Făcut pentru bacalaureat · profil uman · geografie</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
