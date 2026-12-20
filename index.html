@@ -3,92 +3,145 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="GeoQuiz România — joc de geografie pentru bacalaureat: județe, reședințe, relief, râuri și orașe.">
-  <title>GeoQuiz România — Geografie pentru bac</title>
+  <meta name="description" content="GeoQuiz România — cucerește harta: joc de geografie pentru bacalaureat cu județe, reședințe, relief, râuri și orașe.">
+  <title>GeoQuiz România — Cucerirea hărții</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="flag-bar" aria-hidden="true"></div>
-
-  <!-- Romania map silhouette background (inline SVG, decorative) -->
-  <div class="map-bg" aria-hidden="true">
-    <svg viewBox="0 0 920 560" preserveAspectRatio="xMidYMid meet" focusable="false">
-      <defs>
-        <linearGradient id="map-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#3ddc97" stop-opacity="0.10"/>
-          <stop offset="0.55" stop-color="#2f6fed" stop-opacity="0.07"/>
-          <stop offset="1" stop-color="#f2c94c" stop-opacity="0.06"/>
-        </linearGradient>
-        <filter id="map-glow" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="10" result="blur"/>
-          <feMerge>
-            <feMergeNode in="blur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-      </defs>
-      <!-- Country outline: simplified polygon from border coordinates -->
-      <polygon class="map-outline" filter="url(#map-glow)" fill="url(#map-fill)"
-        points="267,65 340,54 432,43 478,65 543,54 607,30 658,40 727,68 741,124 754,184 736,248 764,292 828,316 888,335 851,378 823,414 799,464 789,518 727,521 672,508 607,497 543,526 460,521 396,515 359,497 276,486 248,446 221,416 156,383 78,362 24,292 83,262 120,216 175,167 202,130 239,86"/>
-      <!-- Carpathian arc -->
-      <path class="map-inner" d="M330,120 C400,105 470,130 520,180 C575,235 585,300 540,355 C500,405 420,420 350,400"/>
-      <!-- Danube + Prut hints -->
-      <path class="map-river" d="M240,450 C330,480 470,505 600,492 C700,482 790,420 855,360"/>
-      <path class="map-river" d="M720,80 C745,160 735,240 765,300"/>
-      <!-- City dots -->
-      <g class="map-cities">
-        <circle cx="561" cy="445" r="5"/>
-        <circle cx="331" cy="192" r="4"/>
-        <circle cx="699" cy="150" r="4"/>
-        <circle cx="113" cy="302" r="4"/>
-        <circle cx="796" cy="472" r="4"/>
-        <circle cx="515" cy="313" r="3.5"/>
-        <circle cx="350" cy="457" r="3.5"/>
-      </g>
-    </svg>
-  </div>
-
   <main class="app">
     <header class="app-header">
-      <h1>GeoQuiz <span>România</span></h1>
-      <p class="tagline">Geografie pentru bac, fără toceală plictisitoare.</p>
+      <div class="banner">
+        <span class="banner-star" aria-hidden="true">✦</span>
+        <h1>GeoQuiz <span>România</span></h1>
+        <span class="banner-star" aria-hidden="true">✦</span>
+      </div>
+      <p class="tagline">Cucerește harta, teritoriu cu teritoriu. Geografie pentru bac, ca un joc de societate.</p>
+      <div class="heraldic-rule" aria-hidden="true"><i></i><i></i><i></i></div>
     </header>
 
     <!-- Start screen -->
     <section id="screen-start" class="screen">
-      <p class="intro">
-        10 întrebări, 15 secunde fiecare. Răspunzi rapid, primești puncte bonus.
-        Ține streak-ul aprins și bate-ți recordul!
-      </p>
+      <div class="board-layout">
+        <figure class="map-board" aria-label="Harta României împărțită în regiuni istorice">
+          <svg viewBox="0 0 920 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Hartă stilizată a României cu regiunile istorice">
+            <defs>
+              <clipPath id="ro-clip">
+                <polygon points="267,65 340,54 432,43 478,65 543,54 607,30 658,40 727,68 741,124 754,184 736,248 764,292 828,316 888,335 851,378 823,414 799,464 789,518 727,521 672,508 607,497 543,526 460,521 396,515 359,497 276,486 248,446 221,416 156,383 78,362 24,292 83,262 120,216 175,167 202,130 239,86"/>
+              </clipPath>
+              <g id="castle">
+                <path d="M-9,10 L-9,-6 L-5,-6 L-5,-11 L-1,-11 L-1,-6 L3,-6 L3,-11 L7,-11 L7,-6 L10,-6 L10,10 Z"/>
+                <path class="castle-door" d="M-2,10 L-2,3 Q0.5,0 3,3 L3,10 Z"/>
+                <path class="castle-flag" d="M0.5,-11 L0.5,-19 L9,-16 L0.5,-13 Z"/>
+              </g>
+            </defs>
 
-      <div class="modes" role="group" aria-label="Alege modul de joc">
-        <button class="mode-card" data-mode="judete" type="button">
-          <span class="mode-icon" aria-hidden="true">🗺️</span>
-          <span class="mode-title">Județe &amp; reședințe</span>
-          <span class="mode-desc">Toate cele 41 de județe + Bucureștiul</span>
-        </button>
-        <button class="mode-card" data-mode="relief" type="button">
-          <span class="mode-icon" aria-hidden="true">⛰️</span>
-          <span class="mode-title">Relief &amp; râuri</span>
-          <span class="mode-desc">Munți, vârfuri, râuri, Delta Dunării</span>
-        </button>
-        <button class="mode-card" data-mode="orase" type="button">
-          <span class="mode-icon" aria-hidden="true">🏙️</span>
-          <span class="mode-title">Orașe</span>
-          <span class="mode-desc">Orașe, regiuni și vecini</span>
-        </button>
-        <button class="mode-card mode-card--mix" data-mode="mix" type="button">
-          <span class="mode-icon" aria-hidden="true">🔥</span>
-          <span class="mode-title">Mix total</span>
-          <span class="mode-desc">Din toate categoriile, ca la bac</span>
-        </button>
+            <g clip-path="url(#ro-clip)">
+              <!-- Region territories (approximate, board-game style) -->
+              <polygon class="region r-maramures"  points="180,40 470,20 500,120 420,170 300,160 210,110"/>
+              <polygon class="region r-bucovina"   points="470,20 700,20 730,110 620,150 500,120"/>
+              <polygon class="region r-moldova"    points="620,150 730,110 780,220 760,330 640,340 580,240"/>
+              <polygon class="region r-dobrogea"   points="760,330 920,300 920,560 700,560 680,430"/>
+              <polygon class="region r-muntenia"   points="430,360 640,340 680,430 700,560 430,560 400,450"/>
+              <polygon class="region r-oltenia"    points="210,380 430,360 400,450 430,560 190,540 170,450"/>
+              <polygon class="region r-banat"      points="0,300 210,300 230,390 210,380 170,450 190,540 0,540"/>
+              <polygon class="region r-crisana"    points="0,90 210,110 300,160 280,300 210,300 0,300"/>
+              <polygon class="region r-transilvania" points="300,160 420,170 500,120 620,150 580,240 640,340 430,360 280,300"/>
+              <!-- Carpathian arc -->
+              <path class="map-arc" d="M330,120 C400,105 470,130 520,180 C575,235 585,300 540,355 C500,405 420,420 350,400"/>
+              <!-- Rivers -->
+              <path class="map-river" d="M240,450 C330,480 470,505 600,492 C700,482 790,420 855,360"/>
+              <path class="map-river" d="M720,80 C745,160 735,240 765,300"/>
+              <!-- Conquest paths between castles -->
+              <path class="conquest-path" d="M113,302 L331,192 L515,313 L561,445"/>
+              <path class="conquest-path" d="M331,192 L699,150"/>
+              <path class="conquest-path" d="M515,313 L796,472"/>
+              <path class="conquest-path" d="M350,457 L561,445 L796,472"/>
+            </g>
+
+            <polygon class="map-outline" points="267,65 340,54 432,43 478,65 543,54 607,30 658,40 727,68 741,124 754,184 736,248 764,292 828,316 888,335 851,378 823,414 799,464 789,518 727,521 672,508 607,497 543,526 460,521 396,515 359,497 276,486 248,446 221,416 156,383 78,362 24,292 83,262 120,216 175,167 202,130 239,86"/>
+
+            <!-- Region labels -->
+            <g class="region-labels" aria-hidden="true">
+              <text x="340" y="105">MARAMUREȘ</text>
+              <text x="585" y="88">BUCOVINA</text>
+              <text x="672" y="238">MOLDOVA</text>
+              <text x="800" y="425">DOBROGEA</text>
+              <text x="545" y="425">MUNTENIA</text>
+              <text x="295" y="445">OLTENIA</text>
+              <text x="118" y="420">BANAT</text>
+              <text x="150" y="215">CRIȘANA</text>
+              <text x="445" y="262">TRANSILVANIA</text>
+            </g>
+
+            <!-- Castles -->
+            <g class="castles" aria-hidden="true">
+              <use href="#castle" transform="translate(561,445) scale(1.25)"/>
+              <use href="#castle" transform="translate(331,192)"/>
+              <use href="#castle" transform="translate(699,150)"/>
+              <use href="#castle" transform="translate(113,302)"/>
+              <use href="#castle" transform="translate(796,472)"/>
+              <use href="#castle" transform="translate(515,313) scale(0.85)"/>
+              <use href="#castle" transform="translate(350,457) scale(0.85)"/>
+            </g>
+            <g class="castle-names" aria-hidden="true">
+              <text x="561" y="478">București</text>
+              <text x="331" y="222">Cluj</text>
+              <text x="699" y="180">Iași</text>
+              <text x="113" y="332">Timișoara</text>
+              <text x="796" y="502">Constanța</text>
+            </g>
+          </svg>
+          <figcaption>9 regiuni, 41 de județe, o singură coroană.</figcaption>
+        </figure>
+
+        <div class="campaign-column">
+          <h2 class="section-title"><span>Alege campania</span></h2>
+          <p class="intro">10 întrebări, 15 secunde fiecare. Răspuns rapid = puncte bonus. Cucerește runda și bate-ți recordul.</p>
+
+          <div class="modes" role="group" aria-label="Alege modul de joc">
+            <button class="mode-card" data-mode="judete" type="button">
+              <span class="mode-seal" aria-hidden="true">I</span>
+              <span class="mode-body">
+                <span class="mode-title">Județe &amp; reședințe</span>
+                <span class="mode-desc">Toate cele 41 de județe + Bucureștiul</span>
+              </span>
+              <span class="mode-arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="mode-card" data-mode="relief" type="button">
+              <span class="mode-seal" aria-hidden="true">II</span>
+              <span class="mode-body">
+                <span class="mode-title">Relief &amp; râuri</span>
+                <span class="mode-desc">Munți, vârfuri, râuri, Delta Dunării</span>
+              </span>
+              <span class="mode-arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="mode-card" data-mode="orase" type="button">
+              <span class="mode-seal" aria-hidden="true">III</span>
+              <span class="mode-body">
+                <span class="mode-title">Orașe</span>
+                <span class="mode-desc">Orașe, regiuni și vecini</span>
+              </span>
+              <span class="mode-arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="mode-card mode-card--mix" data-mode="mix" type="button">
+              <span class="mode-seal" aria-hidden="true">IV</span>
+              <span class="mode-body">
+                <span class="mode-title">Mix total</span>
+                <span class="mode-desc">Din toate categoriile, ca la bac</span>
+              </span>
+              <span class="mode-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <p id="highscore-start" class="highscore" hidden></p>
+          <p class="hint">Poți răspunde și cu tastele <kbd>1</kbd>–<kbd>4</kbd>.</p>
+        </div>
       </div>
 
-
       <section id="mp-section" class="mp-section" aria-label="Multiplayer">
-        <h2 class="mp-title">🏁 Multiplayer — cursă cu prietenii</h2>
-        <p class="mp-desc">Aceleași întrebări pentru toți, clasament live. Cine răspunde rapid și corect câștigă!</p>
-        <label class="mp-label" for="mp-nickname">Numele tău</label>
+        <h2 class="section-title"><span>Consiliul de război</span></h2>
+        <p class="mp-desc"><strong>Cursă pentru coroană, cu prietenii.</strong> Aceleași întrebări pentru toți, clasament live. Cine răspunde rapid și corect ia tronul.</p>
+        <label class="mp-label" for="mp-nickname">Numele tău de luptător</label>
         <input id="mp-nickname" class="mp-input" type="text" maxlength="20" placeholder="Ex: Razvan" autocomplete="off">
         <div class="mp-actions">
           <button id="btn-create-room" class="btn-primary" type="button">Creează cameră</button>
@@ -99,127 +152,133 @@
         </div>
         <p id="mp-error" class="mp-error" role="alert" hidden></p>
       </section>
-
-      <p id="highscore-start" class="highscore" hidden></p>
-      <p class="hint">Sfat: poți răspunde și cu tastele <kbd>1</kbd>–<kbd>4</kbd>.</p>
     </section>
 
     <!-- Game screen -->
     <section id="screen-game" class="screen" hidden>
       <p id="mp-banner" class="mp-banner" role="alert" hidden></p>
       <div class="game-layout">
-      <div class="game-main">
-      <div class="hud">
-        <div class="hud-item">
-          <span class="hud-label">Întrebarea</span>
-          <span id="hud-progress" class="hud-value">1/10</span>
-        </div>
-        <div class="hud-item">
-          <span class="hud-label">Scor</span>
-          <span id="hud-score" class="hud-value">0</span>
-        </div>
-        <div class="hud-item">
-          <span class="hud-label">Streak</span>
-          <span id="hud-streak" class="hud-value">—</span>
-        </div>
-        <div class="hud-item">
-          <span class="hud-label">Timp</span>
-          <span id="hud-time" class="hud-value">15</span>
-        </div>
-      </div>
+        <div class="game-main panel">
+          <div class="hud">
+            <div class="hud-item">
+              <span class="hud-seal"><span id="hud-progress" class="hud-value">1/10</span></span>
+              <span class="hud-label">Întrebarea</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-seal hud-seal--gold"><span id="hud-score" class="hud-value">0</span></span>
+              <span class="hud-label">Scor</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-seal hud-seal--crimson"><span id="hud-streak" class="hud-value">—</span></span>
+              <span class="hud-label">Serie</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-seal"><span id="hud-time" class="hud-value">15</span></span>
+              <span class="hud-label">Secunde</span>
+            </div>
+          </div>
 
-      <div class="timer-track" aria-hidden="true">
-        <div id="timer-bar" class="timer-bar"></div>
-      </div>
+          <div class="timer-track" aria-hidden="true">
+            <div id="timer-bar" class="timer-bar"></div>
+          </div>
 
-      <p id="question-category" class="question-category"></p>
-      <h2 id="question-text" class="question-text"></h2>
+          <p id="question-category" class="question-category"></p>
+          <h2 id="question-text" class="question-text"></h2>
 
-      <div id="answers" class="answers" role="group" aria-label="Variante de răspuns"></div>
+          <div id="answers" class="answers" role="group" aria-label="Variante de răspuns"></div>
 
-      <div id="feedback" class="feedback" hidden>
-        <p id="feedback-title" class="feedback-title"></p>
-        <p id="feedback-fact" class="feedback-fact"></p>
-        <button id="btn-next" class="btn-primary" type="button">Următoarea întrebare →</button>
-      </div>
-      </div>
-      <aside id="leaderboard-panel" class="leaderboard" hidden aria-label="Clasament live">
-        <h3>🏁 Clasament live</h3>
-        <ol id="leaderboard-list" class="lb-list"></ol>
-      </aside>
+          <div id="feedback" class="feedback" hidden>
+            <p id="feedback-title" class="feedback-title"></p>
+            <p id="feedback-fact" class="feedback-fact"></p>
+            <button id="btn-next" class="btn-primary" type="button">Următoarea întrebare →</button>
+          </div>
+        </div>
+
+        <aside id="leaderboard-panel" class="leaderboard panel" hidden aria-label="Clasament live">
+          <h3 class="leaderboard-title">Cursa pentru coroană</h3>
+          <ol id="leaderboard-list" class="lb-list"></ol>
+        </aside>
       </div>
     </section>
 
     <!-- End screen -->
     <section id="screen-end" class="screen" hidden>
-      <h2 class="end-title">Rundă terminată!</h2>
-      <p id="end-grade" class="end-grade"></p>
+      <div class="panel end-panel">
+        <svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><path d="M4 38 L8 12 L22 26 L32 6 L42 26 L56 12 L60 38 Z"/><rect x="4" y="38" width="56" height="4"/><circle cx="8" cy="9" r="3.4"/><circle cx="32" cy="4" r="3.8"/><circle cx="56" cy="9" r="3.4"/></svg>
+        <h2 class="end-title">Campanie încheiată</h2>
+        <p id="end-grade" class="end-grade"></p>
 
-      <div class="end-stats">
-        <div class="stat">
-          <span id="stat-score" class="stat-value">0</span>
-          <span class="stat-label">Scor final</span>
+        <div class="end-stats">
+          <div class="stat">
+            <span class="hud-seal hud-seal--gold stat-seal"><span id="stat-score" class="stat-value">0</span></span>
+            <span class="stat-label">Scor final</span>
+          </div>
+          <div class="stat">
+            <span class="hud-seal stat-seal"><span id="stat-accuracy" class="stat-value">0%</span></span>
+            <span class="stat-label">Acuratețe</span>
+          </div>
+          <div class="stat">
+            <span class="hud-seal hud-seal--crimson stat-seal"><span id="stat-streak" class="stat-value">0</span></span>
+            <span class="stat-label">Cea mai bună serie</span>
+          </div>
         </div>
-        <div class="stat">
-          <span id="stat-accuracy" class="stat-value">0%</span>
-          <span class="stat-label">Acuratețe</span>
-        </div>
-        <div class="stat">
-          <span id="stat-streak" class="stat-value">0</span>
-          <span class="stat-label">Cel mai bun streak</span>
-        </div>
-      </div>
 
-      <p id="end-record" class="end-record" hidden>🏆 Record nou! Ai bătut scorul tău cel mai bun.</p>
-      <p id="highscore-end" class="highscore" hidden></p>
+        <p id="end-record" class="end-record" hidden>Record nou! Ai bătut scorul tău cel mai bun.</p>
+        <p id="highscore-end" class="highscore" hidden></p>
 
-      <div class="end-actions">
-        <button id="btn-again" class="btn-primary" type="button">Joacă din nou</button>
-        <button id="btn-menu" class="btn-secondary" type="button">Schimbă modul</button>
+        <div class="end-actions">
+          <button id="btn-again" class="btn-primary" type="button">Joacă din nou</button>
+          <button id="btn-menu" class="btn-secondary" type="button">Schimbă modul</button>
+        </div>
       </div>
     </section>
 
-
     <!-- Lobby multiplayer -->
     <section id="screen-lobby" class="screen" hidden>
-      <h2 class="end-title">🏁 Camera de cursă</h2>
-      <p class="lobby-code-label">Codul camerei</p>
-      <p id="lobby-code" class="lobby-code">-----</p>
-      <div class="lobby-link-row">
-        <input id="lobby-link" class="mp-input" type="text" readonly aria-label="Link de invitație">
-        <button id="btn-copy-link" class="btn-secondary" type="button">Copiază linkul</button>
+      <div class="panel lobby-panel">
+        <h2 class="end-title">Camera de război</h2>
+        <p class="lobby-code-label">Codul camerei</p>
+        <p id="lobby-code" class="lobby-code">-----</p>
+        <div class="lobby-link-row">
+          <input id="lobby-link" class="mp-input" type="text" readonly aria-label="Link de invitație">
+          <button id="btn-copy-link" class="btn-secondary" type="button">Copiază linkul</button>
+        </div>
+        <p class="hint">Trimite codul sau linkul prietenilor — intră direct în cameră.</p>
+        <p id="lobby-count" class="lobby-count"></p>
+        <ul id="lobby-players" class="lobby-players"></ul>
+        <p class="lobby-mode-line">Campanie: <strong id="lobby-mode-label">Mix total</strong></p>
+        <div id="lobby-host-controls" hidden>
+          <label class="mp-label" for="lobby-mode">Alege campania</label>
+          <select id="lobby-mode" class="mp-input">
+            <option value="mix" selected>Mix total</option>
+            <option value="judete">Județe &amp; reședințe</option>
+            <option value="relief">Relief &amp; râuri</option>
+            <option value="orase">Orașe</option>
+          </select>
+          <button id="btn-start-race" class="btn-primary btn-start-race" type="button">Start cursa pentru coroană</button>
+        </div>
+        <p id="lobby-guest-note" class="hint" hidden>Așteptăm ca gazda să dea startul…</p>
+        <button id="btn-leave-lobby" class="btn-secondary" type="button">Ieși din cameră</button>
       </div>
-      <p class="hint">Trimite codul sau linkul prietenilor — intră direct în cameră.</p>
-      <p id="lobby-count" class="lobby-count"></p>
-      <ul id="lobby-players" class="lobby-players"></ul>
-      <p class="lobby-mode-line">Mod de joc: <strong id="lobby-mode-label">Mix total</strong></p>
-      <div id="lobby-host-controls" hidden>
-        <label class="mp-label" for="lobby-mode">Alege modul</label>
-        <select id="lobby-mode" class="mp-input">
-          <option value="mix" selected>🔥 Mix total</option>
-          <option value="judete">🗺️ Județe &amp; reședințe</option>
-          <option value="relief">⛰️ Relief &amp; râuri</option>
-          <option value="orase">🏙️ Orașe</option>
-        </select>
-        <button id="btn-start-race" class="btn-primary btn-start-race" type="button">🏎️ Start cursa!</button>
-      </div>
-      <p id="lobby-guest-note" class="hint" hidden>Așteptăm ca gazda să dea startul… 🏁</p>
-      <button id="btn-leave-lobby" class="btn-secondary" type="button">Ieși din cameră</button>
     </section>
 
     <!-- Podium multiplayer -->
     <section id="screen-podium" class="screen" hidden>
-      <h2 id="podium-title" class="end-title">🏆 Clasament final</h2>
-      <p id="podium-winner" class="end-grade"></p>
-      <ol id="podium-list" class="lb-list podium-list"></ol>
-      <div class="end-actions">
-        <button id="btn-rematch" class="btn-primary" type="button" hidden>🔁 Revanșă</button>
-        <button id="btn-leave-podium" class="btn-secondary" type="button">Ieși</button>
+      <div class="panel end-panel">
+        <svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><path d="M4 38 L8 12 L22 26 L32 6 L42 26 L56 12 L60 38 Z"/><rect x="4" y="38" width="56" height="4"/><circle cx="8" cy="9" r="3.4"/><circle cx="32" cy="4" r="3.8"/><circle cx="56" cy="9" r="3.4"/></svg>
+        <h2 id="podium-title" class="end-title">Clasament final</h2>
+        <p id="podium-winner" class="end-grade"></p>
+        <ol id="podium-list" class="lb-list podium-list"></ol>
+        <div class="end-actions">
+          <button id="btn-rematch" class="btn-primary" type="button" hidden>Revanșă</button>
+          <button id="btn-leave-podium" class="btn-secondary" type="button">Ieși</button>
+        </div>
+        <p id="podium-wait" class="hint" hidden>Gazda poate porni revanșa. Rămâi în cameră!</p>
       </div>
-      <p id="podium-wait" class="hint" hidden>Gazda poate porni revanșa. Rămâi în cameră! 🏎️</p>
     </section>
 
     <footer class="app-footer">
+      <div class="heraldic-rule" aria-hidden="true"><i></i><i></i><i></i></div>
       <p>Făcut pentru bacalaureat · profil uman · geografie</p>
     </footer>
   </main>

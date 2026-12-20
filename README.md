@@ -1,7 +1,9 @@
-# GeoQuiz România 🗺️
+# GeoQuiz România — Cucerirea hărții
 
-Joc de geografie pentru bacalaureat: județe și reședințe, relief, râuri,
-orașe și regiuni — în runde rapide de 10 întrebări, contra cronometru.
+Joc de geografie pentru bacalaureat, ca un joc de societate de cucerire:
+harta României împărțită în regiuni istorice, castele, sigilii și campanii —
+județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
+10 întrebări, contra cronometru.
 
 **Joacă online:** https://razvanwir-geoquiz.netlify.app/ (sau https://razvanwir.github.io/GeoQuiz/)
 
@@ -10,7 +12,7 @@ orașe și regiuni — în runde rapide de 10 întrebări, contra cronometru.
 1. Alegi un mod: **Județe & reședințe**, **Relief & râuri**, **Orașe** sau **Mix total**.
 2. Ai **15 secunde** pentru fiecare întrebare și 4 variante de răspuns.
 3. Răspunsul corect îți aduce 100 de puncte + bonus de viteză (până la 50).
-4. Ține streak-ul aprins 🔥 și află, după fiecare întrebare, un fapt scurt
+4. Ține seria aprinsă și află, după fiecare întrebare, un fapt scurt
    care te ajută să reții răspunsul.
 5. La final vezi scorul, acuratețea și cel mai bun streak. Recordul se
    salvează automat în browser.
@@ -18,7 +20,7 @@ orașe și regiuni — în runde rapide de 10 întrebări, contra cronometru.
 Poți răspunde cu mouse-ul, cu degetul sau cu tastele `1`–`4`.
 
 
-## 🏁 Multiplayer — cursă cu prietenii
+## Multiplayer — cursă pentru coroană
 
 Poți juca în timp real cu prietenii, fără cont și fără server propriu
 (conexiune peer-to-peer prin [PeerJS](https://peerjs.com/)):
@@ -30,7 +32,7 @@ Poți juca în timp real cu prietenii, fără cont și fără server propriu
 3. Toți primesc **aceleași 10 întrebări, în aceeași ordine** (generate dintr-un
    seed comun), fiecare răspunde în ritmul lui, cu același timer de 15 secunde.
 4. **Clasamentul live** arată în timp real pozițiile, progresul și scorurile —
-   perfect de filmat pentru un clip. 🏎️
+   perfect de filmat pentru un clip.
 5. La final: podium cu câștigătorul și buton de **Revanșă** în aceeași cameră.
 
 Dacă un jucător se deconectează, e marcat „deconectat" și cursa continuă.
@@ -58,7 +60,7 @@ single-player merge offline, direct din `index.html`.
 ```
 index.html   — structura paginii (start, joc, final, lobby, podium)
 test-seeded.js — test Node: același seed = aceeași rundă (node test-seeded.js)
-style.css    — design dark, responsive, mobile-first
+style.css    — design „Cucerirea României”: tablă de joc, pergament și aur
 app.js       — banca de întrebări + logica jocului
 ```
 

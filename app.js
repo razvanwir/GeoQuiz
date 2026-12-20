@@ -363,7 +363,7 @@ function renderHighscore() {
   for (const id of ["highscore-start", "highscore-end"]) {
     const el = $(id);
     if (record) {
-      el.textContent = `🏆 Recordul tău: ${record.score} puncte`;
+      el.textContent = `Recordul tău: ${record.score} puncte`;
       el.hidden = false;
     } else {
       el.hidden = true;
@@ -405,7 +405,7 @@ function showQuestion() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "answer-btn";
-    btn.innerHTML = `<span class="answer-key">${i + 1}</span><span></span>`;
+    btn.innerHTML = `<span class="answer-key">${"ABCD"[i]}</span><span class="answer-text"></span>`;
     btn.lastChild.textContent = option;
     btn.addEventListener("click", () => answer(option, btn));
     answersEl.appendChild(btn);
@@ -416,7 +416,7 @@ function showQuestion() {
 
 function updateStreakHud() {
   const el = $("hud-streak");
-  el.textContent = state.streak >= 2 ? `🔥 ${state.streak}` : state.streak === 1 ? "1" : "—";
+  el.textContent = state.streak >= 2 ? `×${state.streak}` : state.streak === 1 ? "1" : "—";
   el.classList.toggle("streak-hot", state.streak >= 3);
 }
 
@@ -474,13 +474,13 @@ function answer(chosen, chosenBtn) {
     state.correctCount++;
     state.streak++;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
-    title.textContent = `✅ Corect! +${points} puncte${timeBonus >= 35 ? " (rapid ca fulgerul ⚡)" : ""}`;
+    title.textContent = `Corect! +${points} puncte${timeBonus >= 35 ? " (rapid ca fulgerul)" : ""}`;
     title.className = "feedback-title good";
   } else {
     state.streak = 0;
     title.textContent = chosen === null
-      ? `⏰ Timpul a expirat! Răspunsul corect: ${question.correct}`
-      : `❌ Greșit. Răspunsul corect: ${question.correct}`;
+      ? `Timpul a expirat! Răspunsul corect: ${question.correct}`
+      : `Greșit. Răspunsul corect: ${question.correct}`;
     title.className = "feedback-title bad";
   }
 
@@ -504,8 +504,8 @@ function nextQuestion() {
 }
 
 function gradeMessage(correct) {
-  if (correct === 10) return "10/10, șefu'! Ești pregătit de bac, fără emoții. 🏆";
-  if (correct >= 8) return "Foarte tare! Cu ritmul ăsta, geografia e ca și luată. 💪";
+  if (correct === 10) return "10/10, șefu'! România e a ta, coroana ți se cuvine.";
+  if (correct >= 8) return "Foarte tare! Cu ritmul ăsta, geografia e ca și luată.";
   if (correct >= 6) return "Binișor! Mai exersezi puțin și ești pe val.";
   if (correct >= 4) return "Se poate mai bine, dar baza e acolo. Mai o rundă?";
   return "Aoleu… dar stai liniștit, de-aia exersăm. Hai încă o rundă!";
@@ -605,7 +605,7 @@ function mpRoomCode() {
 
 function mpPeerAvailable() {
   if (typeof Peer === "undefined") {
-    mpError("Multiplayerul nu s-a putut încărca (verifică internetul și reîncarcă pagina). Single-player merge în continuare! 🎮");
+    mpError("Multiplayerul nu s-a putut încărca (verifică internetul și reîncarcă pagina). Single-player merge în continuare!");
     return false;
   }
   return true;
@@ -777,7 +777,7 @@ function mpHostLeft() {
   mp.racing = false;
   if (wasRacing || !screens.lobby.hidden || !screens.podium.hidden) {
     const banner = $("mp-banner");
-    banner.textContent = "⚠️ Gazda a părăsit camera. Cursa s-a oprit aici — poți ieși și crea tu o cameră nouă.";
+    banner.textContent = "Gazda a părăsit camera. Cursa s-a oprit aici — poți ieși și crea tu o cameră nouă.";
     banner.hidden = false;
   }
 }
@@ -819,10 +819,10 @@ function playerRow(player, position) {
       <span class="lb-name"></span>
       <span class="lb-track"><span class="lb-fill" style="width:${pct}%"></span></span>
     </span>
-    <span class="lb-meta">${player.finished ? "🏁" : "🏎️"} ${player.index}/${ROUND_LENGTH}<br><strong>${player.score}</strong> pct</span>`;
+    <span class="lb-meta">${player.finished ? "sosit" : "în cursă"} · ${player.index}/${ROUND_LENGTH}<br><strong>${player.score}</strong> pct</span>`;
   row.querySelector(".lb-name").textContent =
-    player.name + (player.host ? " 👑" : "") + (!player.connected ? " (deconectat)" : "") +
-    (player.streak >= 3 ? ` 🔥${player.streak}` : "");
+    player.name + (player.host ? " (gazdă)" : "") + (!player.connected ? " (deconectat)" : "") +
+    (player.streak >= 3 ? ` · serie ×${player.streak}` : "");
   return row;
 }
 
@@ -842,9 +842,9 @@ function renderPodium() {
   const players = mpPlayerList();
   const allDone = players.length > 0 && players.every((p) => p.finished || !p.connected);
   const winner = players[0];
-  $("podium-title").textContent = allDone ? "🏆 Clasament final" : "🏁 Ai terminat! Așteptăm restul…";
+  $("podium-title").textContent = allDone ? "Clasament final" : "Ai terminat! Așteptăm restul…";
   $("podium-winner").textContent = allDone && winner
-    ? (winner.id === mp.myId ? "🎉 Ai câștigat cursa, șefu'!" : `🎉 Câștigător: ${winner.name}`)
+    ? (winner.id === mp.myId ? "Ai câștigat coroana, șefu'!" : `Câștigător: ${winner.name}`)
     : "Clasamentul se actualizează live, pe măsură ce termină și ceilalți.";
   const list = $("podium-list");
   list.innerHTML = "";
@@ -855,7 +855,7 @@ function renderPodium() {
   });
   $("btn-rematch").hidden = !mp.isHost;
   $("btn-rematch").disabled = !allDone;
-  $("btn-rematch").textContent = allDone ? "🔁 Revanșă" : "⏳ Așteptăm să termine toți…";
+  $("btn-rematch").textContent = allDone ? "Revanșă" : "Așteptăm să termine toți…";
   $("podium-wait").hidden = mp.isHost;
 }
 
@@ -878,7 +878,7 @@ function renderLobby() {
   for (const player of mp.players.values()) {
     const li = document.createElement("li");
     li.className = "lobby-player" + (player.id === mp.myId ? " lb-me" : "");
-    li.textContent = `${player.host ? "👑" : "🏎️"} ${player.name}${player.id === mp.myId ? " (tu)" : ""}`;
+    li.textContent = `${player.name}${player.host ? " (gazdă)" : ""}${player.id === mp.myId ? " (tu)" : ""}`;
     list.appendChild(li);
   }
   $("lobby-count").textContent = `${mp.players.size} ${mp.players.size === 1 ? "jucător" : "jucători"} în cameră`;
@@ -912,11 +912,11 @@ $("btn-copy-link").addEventListener("click", async () => {
   const input = $("lobby-link");
   try {
     await navigator.clipboard.writeText(input.value);
-    $("btn-copy-link").textContent = "Copiat! ✅";
+    $("btn-copy-link").textContent = "Copiat!";
   } catch {
     input.select();
     document.execCommand("copy");
-    $("btn-copy-link").textContent = "Copiat! ✅";
+    $("btn-copy-link").textContent = "Copiat!";
   }
   setTimeout(() => { $("btn-copy-link").textContent = "Copiază linkul"; }, 2000);
 });
