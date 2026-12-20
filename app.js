@@ -140,7 +140,7 @@ const RELIEF_QUESTIONS = [
     "Creasta Pietrei Craiului are circa 25 km și e una dintre cele mai spectaculoase din Carpați."],
   ["Suprafața României este de aproximativ…", "238.000 km²",
     ["180.000 km²", "295.000 km²", "320.000 km²"],
-    "Mai exact 238.397 km², locul 12 în Uniunea Europeană ca suprafață."],
+    "Mai exact 238.397 km², locul 8 în Uniunea Europeană ca suprafață."],
   ["Lungimea țărmului românesc la Marea Neagră este de circa…", "245 km",
     ["120 km", "380 km", "500 km"],
     "De la Sulina, în nord, până la Vama Veche, la granița cu Bulgaria."],
@@ -181,7 +181,7 @@ const CITY_QUESTIONS = [
     "Voronețul e supranumit „Capela Sixtină a Răsăritului”."],
   ["Cel mai mare port al României este la…", "Constanța",
     ["Galați", "Brăila", "Mangalia"],
-    "Portul Constanța e cel mai mare port la Marea Neagră."],
+    "Portul Constanța e cel mai mare port maritim al României."],
   ["Orașul-port de unde pleci cu vaporul spre Delta Dunării este…", "Tulcea",
     ["Galați", "Brăila", "Sulina"],
     "Din Tulcea pleacă navele spre Sulina și Sfântu Gheorghe."],
@@ -227,7 +227,7 @@ const CITY_QUESTIONS = [
   ["Orașul Brăila se află pe malul…", "Dunării",
     ["Prutului", "Siretului", "Mării Negre"],
     "Brăila a fost un mare port dunărean de cereale în secolul al XIX-lea."],
-  ["Ce oraș din Maramureș e cunoscut pentru Cimitirul Vesel?", "Săpânța",
+  ["Ce localitate din Maramureș e cunoscută pentru Cimitirul Vesel?", "Săpânța",
     ["Sighetu Marmației", "Baia Mare", "Vișeu de Sus"],
     "Crucile albastre pictate de la Săpânța spun, cu umor, povestea celor îngropați."],
   ["Regiunea istorică din centrul țării, înconjurată de Carpați, este…", "Transilvania",
@@ -312,7 +312,15 @@ function buildRound(mode, rng = Math.random) {
 function loadHighscore() {
   try {
     const raw = localStorage.getItem(HIGHSCORE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    // Date corupte / format vechi: fără un scor numeric valid nu există record,
+    // altfel am afișa "undefined puncte" și n-am mai putea salva un record nou.
+    if (!parsed || typeof parsed !== "object" ||
+        typeof parsed.score !== "number" || !Number.isFinite(parsed.score) || parsed.score < 0) {
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -337,6 +345,7 @@ const state = {
   streak: 0,
   bestStreak: 0,
   answered: false,
+  roundLength: ROUND_LENGTH,
   timerId: null,
   deadline: 0,
   multiplayer: false,
@@ -376,6 +385,10 @@ function renderHighscore() {
 function startGame(mode, seed = null) {
   state.mode = mode;
   state.questions = seed === null ? buildRound(mode) : buildRound(mode, mulberry32(seed));
+  // Dacă o bancă ar avea vreodată mai puține întrebări decât ROUND_LENGTH,
+  // runda e cât banca, nu crăpăm pe o întrebare inexistentă.
+  state.roundLength = state.questions.length;
+  state.answered = false;
   state.index = 0;
   state.score = 0;
   state.correctCount = 0;
@@ -390,9 +403,10 @@ function startGame(mode, seed = null) {
 
 function showQuestion() {
   const question = state.questions[state.index];
+  if (!question) { endGame(); return; }
   state.answered = false;
 
-  $("hud-progress").textContent = `${state.index + 1}/${ROUND_LENGTH}`;
+  $("hud-progress").textContent = `${state.index + 1}/${state.roundLength}`;
   $("hud-score").textContent = state.score;
   updateStreakHud();
   $("question-category").textContent = question.category;
@@ -452,10 +466,14 @@ function tickTimer() {
 
 function answer(chosen, chosenBtn) {
   if (state.answered) return;
+  const question = state.questions[state.index];
+  if (!question) return;
+  // Click ajuns după deadline (interval întârziat / tab în fundal) = timeout,
+  // nu răspuns corect cu bonus 0.
+  if (chosen !== null && timeLeftSeconds() <= 0) { chosen = null; chosenBtn = null; }
   state.answered = true;
   stopTimer();
 
-  const question = state.questions[state.index];
   const isCorrect = chosen === question.correct;
   const buttons = [...$("answers").children];
 
@@ -487,15 +505,16 @@ function answer(chosen, chosenBtn) {
   $("feedback-fact").textContent = question.fact;
   $("hud-score").textContent = state.score;
   updateStreakHud();
-  $("btn-next").textContent = state.index + 1 >= ROUND_LENGTH ? "Vezi rezultatul →" : "Următoarea întrebare →";
+  $("btn-next").textContent = state.index + 1 >= state.roundLength ? "Vezi rezultatul →" : "Următoarea întrebare →";
   $("feedback").hidden = false;
   $("btn-next").focus();
   if (state.multiplayer) mpSendProgress(false);
 }
 
 function nextQuestion() {
+  if (!state.answered) return; // dublu-click pe Next / Enter repetat nu sar întrebări
   state.index++;
-  if (state.index >= ROUND_LENGTH) {
+  if (state.index >= state.roundLength) {
     endGame();
   } else {
     showQuestion();
@@ -503,11 +522,12 @@ function nextQuestion() {
   }
 }
 
-function gradeMessage(correct) {
-  if (correct === 10) return "10/10, șefu'! România e a ta, coroana ți se cuvine.";
-  if (correct >= 8) return "Foarte tare! Cu ritmul ăsta, geografia e ca și luată.";
-  if (correct >= 6) return "Binișor! Mai exersezi puțin și ești pe val.";
-  if (correct >= 4) return "Se poate mai bine, dar baza e acolo. Mai o rundă?";
+function gradeMessage(correct, total = ROUND_LENGTH) {
+  if (total > 0 && correct === total) return `${total}/${total}, șefu'! România e a ta, coroana ți se cuvine.`;
+  const ratio = total > 0 ? correct / total : 0;
+  if (ratio >= 0.8) return "Foarte tare! Cu ritmul ăsta, geografia e ca și luată.";
+  if (ratio >= 0.6) return "Binișor! Mai exersezi puțin și ești pe val.";
+  if (ratio >= 0.4) return "Se poate mai bine, dar baza e acolo. Mai o rundă?";
   return "Aoleu… dar stai liniștit, de-aia exersăm. Hai încă o rundă!";
 }
 
@@ -518,8 +538,8 @@ function endGame() {
     return;
   }
   showScreen("end");
-  const accuracy = Math.round((state.correctCount / ROUND_LENGTH) * 100);
-  $("end-grade").textContent = gradeMessage(state.correctCount);
+  const accuracy = state.roundLength ? Math.round((state.correctCount / state.roundLength) * 100) : 0;
+  $("end-grade").textContent = gradeMessage(state.correctCount, state.roundLength);
   $("stat-score").textContent = state.score;
   $("stat-accuracy").textContent = `${accuracy}%`;
   $("stat-streak").textContent = state.bestStreak;
@@ -545,11 +565,18 @@ $("btn-menu").addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (screens.game.hidden) return;
-  if (!state.answered && ["1", "2", "3", "4"].includes(event.key)) {
-    const btn = $("answers").children[Number(event.key) - 1];
+  if (screens.game.hidden || event.repeat) return;
+  const key = event.key.toLowerCase();
+  const byNumber = ["1", "2", "3", "4"].indexOf(key);
+  const byLetter = ["a", "b", "c", "d"].indexOf(key); // butoanele sunt etichetate A–D
+  const idx = byNumber !== -1 ? byNumber : byLetter;
+  if (!state.answered && idx !== -1) {
+    const btn = $("answers").children[idx];
     if (btn) btn.click();
   } else if (state.answered && event.key === "Enter") {
+    // btn-next e focusat: fără preventDefault, Enter ar genera și un click pe el
+    // și am avansa de două ori.
+    event.preventDefault();
     nextQuestion();
   }
 });
@@ -559,7 +586,12 @@ showScreen("start");
 
 /* ---------- Export pentru teste (Node) ---------- */
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { mulberry32, shuffle, sample, buildRound, ROUND_LENGTH };
+  module.exports = {
+  mulberry32, shuffle, sample, buildRound, ROUND_LENGTH,
+  COUNTIES, RELIEF_QUESTIONS, CITY_QUESTIONS,
+  loadHighscore, gradeMessage, state, screens, showScreen,
+  startGame, showQuestion, answer, nextQuestion, endGame,
+};
 }
 
 /* ---------- Multiplayer: cursă cu prietenii (PeerJS, peer-to-peer) ---------- */
@@ -579,6 +611,8 @@ const mp = {
   conns: new Map(),   // host: guestId -> DataConnection
   hostConn: null,     // guest: connection to host
   racing: false,
+  seed: null,         // seedul cursei curente (pentru cine intră târziu)
+  hostLeft: false,
 };
 
 function mpError(message) {
@@ -588,7 +622,7 @@ function mpError(message) {
 }
 
 function mpNickname() {
-  const name = $("mp-nickname").value.trim().slice(0, 20);
+  const name = [...$("mp-nickname").value.trim()].slice(0, 20).join("");
   if (name) {
     try { localStorage.setItem(NICK_KEY, name); } catch { /* ignorăm */ }
     return name;
@@ -596,11 +630,63 @@ function mpNickname() {
   return "";
 }
 
+const MP_CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ"; // fără I, L, O — se confundă ușor
+const MP_CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ]{5}$/;
+
 function mpRoomCode() {
-  const letters = "ABCDEFGHJKMNPQRSTUVWXYZ"; // fără I, L, O — se confundă ușor
   let code = "";
-  for (let i = 0; i < 5; i++) code += letters[Math.floor(Math.random() * letters.length)];
+  for (let i = 0; i < 5; i++) code += MP_CODE_LETTERS[Math.floor(Math.random() * MP_CODE_LETTERS.length)];
   return code;
+}
+
+/* Date primite de la alți jucători = neîncrezute: le aducem în limite valide,
+   ca un client stricat/modificat să nu spargă clasamentul (NaN, scor uriaș…). */
+function mpClampInt(value, min, max) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+}
+
+function mpSanitizePlayer(raw) {
+  if (!raw || typeof raw !== "object" || raw.id === undefined || raw.id === null) return null;
+  const finished = !!raw.finished;
+  const index = finished ? ROUND_LENGTH : mpClampInt(raw.index, 0, ROUND_LENGTH);
+  return {
+    id: String(raw.id),
+    name: [...String(raw.name || "Jucător")].slice(0, 20).join("") || "Jucător",
+    index,
+    // Invariant legitim: max 150 puncte per întrebare răspunsă.
+    score: mpClampInt(raw.score, 0, index * 150),
+    streak: mpClampInt(raw.streak, 0, index),
+    finished,
+    connected: raw.connected !== false,
+    host: !!raw.host,
+    waiting: !!raw.waiting,
+  };
+}
+
+function mpSanitizePlayers(raw) {
+  if (!Array.isArray(raw)) return null;
+  return raw.map(mpSanitizePlayer).filter(Boolean);
+}
+
+/* Nume unic în cameră: al doilea "Razvan" devine "Razvan (2)". */
+function mpUniqueName(base, excludeId = null) {
+  const taken = new Set([...mp.players.values()]
+    .filter((pl) => pl.id !== excludeId)
+    .map((pl) => pl.name.toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n++) {
+    const suffix = ` (${n})`;
+    const candidate = [...base].slice(0, 20 - suffix.length).join("") + suffix;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
+/* Reconectare la serverul de semnalizare PeerJS dacă pică (codul camerei rămâne). */
+function mpWatchPeer(peer) {
+  peer.on("disconnected", () => {
+    if (mp.peer === peer) { try { peer.reconnect(); } catch { /* deja închis */ } }
+  });
 }
 
 function mpPeerAvailable() {
@@ -613,7 +699,11 @@ function mpPeerAvailable() {
 
 function mpReset() {
   if (mp.peer) { try { mp.peer.destroy(); } catch { /* deja închis */ } }
-  Object.assign(mp, { peer: null, isHost: false, code: null, myId: null, players: new Map(), conns: new Map(), hostConn: null, racing: false });
+  Object.assign(mp, { peer: null, isHost: false, code: null, myId: null, myName: "", mode: "mix", players: new Map(), conns: new Map(), hostConn: null, racing: false, seed: null, hostLeft: false });
+  // Fără asta, modul ales într-o cameră veche rămânea activ în camera nouă,
+  // deși selectul arăta altceva.
+  const modeSelect = $("lobby-mode");
+  if (modeSelect) modeSelect.value = "mix";
   state.multiplayer = false;
   document.body.classList.remove("in-race");
 }
@@ -649,15 +739,19 @@ function mpCreateRoom() {
   mp.isHost = true;
   mp.myName = mpNickname();
   mp.code = mpRoomCode();
-  mp.peer = new Peer(MP_PREFIX + mp.code);
+  const peer = new Peer(MP_PREFIX + mp.code);
+  mp.peer = peer;
+  mpWatchPeer(peer);
 
-  mp.peer.on("open", (id) => {
+  peer.on("open", (id) => {
+    if (mp.peer !== peer) return; // cameră înlocuită între timp (dublu-click etc.)
     mp.myId = id;
     if (!mp.myName) mp.myName = "Jucător 1";
-    mp.players.set(id, { id, name: mp.myName, index: 0, score: 0, streak: 0, finished: false, connected: true, host: true });
+    mp.players.set(id, { id, name: mp.myName, index: 0, score: 0, streak: 0, finished: false, connected: true, host: true, waiting: false });
     showLobby();
   });
-  mp.peer.on("connection", (conn) => {
+  peer.on("connection", (conn) => {
+    if (mp.peer !== peer) return;
     conn.on("open", () => {
       mp.conns.set(conn.peer, conn);
     });
@@ -665,7 +759,8 @@ function mpCreateRoom() {
     conn.on("close", () => mpHostOnDisconnect(conn.peer));
     conn.on("error", () => mpHostOnDisconnect(conn.peer));
   });
-  mp.peer.on("error", (err) => {
+  peer.on("error", (err) => {
+    if (mp.peer !== peer) return;
     if (err.type === "unavailable-id") {
       mpCreateRoom(); // codul e luat, generăm altul
     } else if (!mp.myId) {
@@ -678,17 +773,35 @@ function mpCreateRoom() {
 function mpHostOnData(conn, data) {
   if (!data || typeof data !== "object") return;
   if (data.type === "join") {
-    const name = String(data.name || "").trim().slice(0, 20) || `Jucător ${mp.players.size + 1}`;
-    mp.players.set(conn.peer, { id: conn.peer, name, index: 0, score: 0, streak: 0, finished: false, connected: true, host: false });
+    const existing = mp.players.get(conn.peer);
+    if (existing) {
+      // Re-join de la același peer: NU resetăm progresul din mijlocul cursei.
+      existing.connected = true;
+      mpSyncLobby();
+      if (mp.racing) mpSyncLeaderboard();
+      return;
+    }
+    const base = [...String(data.name || "").trim()].slice(0, 20).join("") || `Jucător ${mp.players.size + 1}`;
+    const player = { id: conn.peer, name: mpUniqueName(base), index: 0, score: 0, streak: 0, finished: false, connected: true, host: false, waiting: false };
+    // Intrat în mijlocul cursei? Îi trimitem startul cu același seed, ca să
+    // joace și el. Dacă toți au terminat deja, așteaptă revanșa (waiting),
+    // altfel ar bloca butonul de revanșă la nesfârșit.
+    const raceInProgress = mp.racing && mp.seed !== null &&
+      [...mp.players.values()].some((pl) => !pl.finished && pl.connected && !pl.waiting);
+    if (mp.racing && !raceInProgress) player.waiting = true;
+    mp.players.set(conn.peer, player);
     mpSyncLobby();
     if (mp.racing) mpSyncLeaderboard();
+    if (raceInProgress && conn.open) {
+      conn.send({ type: "start", seed: mp.seed, mode: mp.mode, count: ROUND_LENGTH });
+    }
   } else if (data.type === "progress") {
     const player = mp.players.get(conn.peer);
     if (!player) return;
-    player.index = data.index;
-    player.score = data.score;
-    player.streak = data.streak;
     player.finished = !!data.finished;
+    player.index = player.finished ? ROUND_LENGTH : mpClampInt(data.index, 0, ROUND_LENGTH);
+    player.score = mpClampInt(data.score, 0, player.index * 150);
+    player.streak = mpClampInt(data.streak, 0, player.index);
     mpSyncLeaderboard();
   }
 }
@@ -708,11 +821,15 @@ function mpHostOnDisconnect(peerId) {
 
 function mpStartRace() {
   if (!mp.isHost) return;
+  if (!screens.game.hidden) return; // deja în cursă (dublu-click pe start/revanșă)
   const seed = Math.floor(Math.random() * 0xffffffff);
-  for (const player of mp.players.values()) {
-    player.index = 0; player.score = 0; player.streak = 0; player.finished = false;
+  for (const player of [...mp.players.values()]) {
+    // Deconectații nu mai participă la revanșă (rămâneau în clasament cu 0).
+    if (!player.connected && player.id !== mp.myId) { mp.players.delete(player.id); continue; }
+    player.index = 0; player.score = 0; player.streak = 0; player.finished = false; player.waiting = false;
   }
   mp.racing = true;
+  mp.seed = seed;
   mpBroadcast({ type: "start", seed, mode: mp.mode, count: ROUND_LENGTH });
   mpBeginRace(seed, mp.mode);
 }
@@ -722,26 +839,30 @@ function mpStartRace() {
 function mpJoinRoom() {
   if (!mpPeerAvailable()) return;
   const code = $("mp-code-input").value.trim().toUpperCase();
-  if (!/^[A-Z]{5}$/.test(code)) {
-    mpError("Codul camerei are 5 litere. Verifică-l și încearcă din nou.");
+  if (!MP_CODE_RE.test(code)) {
+    mpError("Codul camerei are 5 litere (fără I, L sau O). Verifică-l și încearcă din nou.");
     return;
   }
   mpError("");
   mpReset();
   mp.code = code;
   mp.myName = mpNickname();
-  mp.peer = new Peer();
+  const peer = new Peer();
+  mp.peer = peer;
+  mpWatchPeer(peer);
 
-  mp.peer.on("open", (id) => {
+  peer.on("open", (id) => {
+    if (mp.peer !== peer) return;
     mp.myId = id;
-    const conn = mp.peer.connect(MP_PREFIX + code, { reliable: true });
+    const conn = peer.connect(MP_PREFIX + code, { reliable: true });
     mp.hostConn = conn;
     conn.on("open", () => conn.send({ type: "join", name: mp.myName }));
     conn.on("data", mpGuestOnData);
     conn.on("close", mpHostLeft);
     conn.on("error", mpHostLeft);
   });
-  mp.peer.on("error", (err) => {
+  peer.on("error", (err) => {
+    if (mp.peer !== peer) return;
     if (err.type === "peer-unavailable") {
       mpError(`Nu am găsit camera ${code}. Poate gazda a închis-o sau codul e greșit.`);
       mpReset();
@@ -754,31 +875,49 @@ function mpJoinRoom() {
 function mpGuestOnData(data) {
   if (!data || typeof data !== "object") return;
   if (data.type === "lobby") {
-    mp.players = new Map(data.players.map((p) => [p.id, p]));
-    mp.mode = data.mode;
+    const players = mpSanitizePlayers(data.players);
+    if (!players) return;
+    mp.players = new Map(players.map((p) => [p.id, p]));
+    if (Object.hasOwn(MODE_LABELS, data.mode)) mp.mode = data.mode;
     if (!mp.racing) showLobby();
     renderLobby();
   } else if (data.type === "start") {
+    if (!screens.game.hidden) return; // start duplicat în mijlocul cursei: nu restartăm
+    if (typeof data.seed !== "number" || !Number.isFinite(data.seed)) return;
+    const mode = Object.hasOwn(MODE_LABELS, data.mode) ? data.mode : "mix";
     mp.racing = true;
+    mp.seed = data.seed;
     for (const player of mp.players.values()) {
-      player.index = 0; player.score = 0; player.streak = 0; player.finished = false;
+      player.index = 0; player.score = 0; player.streak = 0; player.finished = false; player.waiting = false;
     }
-    mpBeginRace(data.seed, data.mode);
+    mpBeginRace(data.seed, mode);
   } else if (data.type === "leaderboard") {
-    mp.players = new Map(data.players.map((p) => [p.id, p]));
+    const players = mpSanitizePlayers(data.players);
+    if (!players) return;
+    mp.players = new Map(players.map((p) => [p.id, p]));
     renderLeaderboard();
     if (!screens.podium.hidden) renderPodium();
   }
 }
 
 function mpHostLeft() {
-  if (!mp.peer) return;
-  const wasRacing = mp.racing;
+  if (!mp.peer || mp.hostLeft) return;
+  mp.hostLeft = true;
   mp.racing = false;
-  if (wasRacing || !screens.lobby.hidden || !screens.podium.hidden) {
+  // Bannerul e în ecranul de joc; în lobby/podium anunțăm pe elementele de acolo,
+  // altfel oaspetele aștepta la nesfârșit fără să știe că gazda a plecat.
+  if (!screens.game.hidden) {
     const banner = $("mp-banner");
-    banner.textContent = "Gazda a părăsit camera. Cursa s-a oprit aici — poți ieși și crea tu o cameră nouă.";
+    banner.textContent = "Gazda a părăsit camera. Poți termina cursa solo, până la clasament.";
     banner.hidden = false;
+  } else if (!screens.lobby.hidden) {
+    const note = $("lobby-guest-note");
+    note.textContent = "Gazda a părăsit camera. Ieși și creează tu o cameră nouă.";
+    note.hidden = false;
+  } else if (!screens.podium.hidden) {
+    const wait = $("podium-wait");
+    wait.textContent = "Gazda a părăsit camera, deci nu mai vine nicio revanșă. Poți ieși.";
+    wait.hidden = false;
   }
 }
 
@@ -792,14 +931,13 @@ function mpBeginRace(seed, mode) {
 }
 
 function mpSendProgress(finished) {
+  const total = state.roundLength || ROUND_LENGTH;
   const progress = {
-    index: Math.min(state.index + (finished ? 0 : 0), ROUND_LENGTH),
+    index: Math.min(finished ? total : state.index + (state.answered ? 1 : 0), total),
     score: state.score,
     streak: state.streak,
     finished,
   };
-  if (finished) progress.index = ROUND_LENGTH;
-  else if (state.answered) progress.index = state.index + 1;
   if (mp.isHost) {
     const me = mp.players.get(mp.myId);
     if (me) Object.assign(me, progress);
@@ -810,7 +948,8 @@ function mpSendProgress(finished) {
 }
 
 function playerRow(player, position) {
-  const pct = Math.round((player.index / ROUND_LENGTH) * 100);
+  const total = state.roundLength || ROUND_LENGTH;
+  const pct = Math.min(100, Math.round((player.index / total) * 100));
   const row = document.createElement("li");
   row.className = "lb-row" + (player.id === mp.myId ? " lb-me" : "") + (!player.connected ? " lb-off" : "");
   row.innerHTML = `
@@ -819,7 +958,7 @@ function playerRow(player, position) {
       <span class="lb-name"></span>
       <span class="lb-track"><span class="lb-fill" style="width:${pct}%"></span></span>
     </span>
-    <span class="lb-meta">${player.finished ? "sosit" : "în cursă"} · ${player.index}/${ROUND_LENGTH}<br><strong>${player.score}</strong> pct</span>`;
+    <span class="lb-meta">${player.finished ? "sosit" : player.waiting ? "așteaptă revanșa" : "în cursă"} · ${player.index}/${total}<br><strong>${player.score}</strong> pct</span>`;
   row.querySelector(".lb-name").textContent =
     player.name + (player.host ? " (gazdă)" : "") + (!player.connected ? " (deconectat)" : "") +
     (player.streak >= 3 ? ` · serie ×${player.streak}` : "");
@@ -840,17 +979,28 @@ function showPodium() {
 
 function renderPodium() {
   const players = mpPlayerList();
-  const allDone = players.length > 0 && players.every((p) => p.finished || !p.connected);
-  const winner = players[0];
+  const allDone = players.length > 0 &&
+    players.every((p) => p.finished || !p.connected || p.waiting);
+  // Coroana o ia cel mai bun dintre cei care AU terminat: un deconectat cu
+  // scor mare, dar cursă neterminată, nu câștigă. La egalitate de scor, egalitate.
+  const finishers = players.filter((p) => p.finished);
+  const topScore = finishers.length ? finishers[0].score : null;
+  const winners = topScore === null ? [] : finishers.filter((p) => p.score === topScore);
   $("podium-title").textContent = allDone ? "Clasament final" : "Ai terminat! Așteptăm restul…";
-  $("podium-winner").textContent = allDone && winner
-    ? (winner.id === mp.myId ? "Ai câștigat coroana, șefu'!" : `Câștigător: ${winner.name}`)
-    : "Clasamentul se actualizează live, pe măsură ce termină și ceilalți.";
+  $("podium-winner").textContent = !allDone
+    ? "Clasamentul se actualizează live, pe măsură ce termină și ceilalți."
+    : winners.length === 0
+      ? "Nimeni nu a terminat cursa."
+      : winners.length > 1
+        ? `Egalitate pe primul loc: ${winners.map((w) => w.name).join(" și ")}`
+        : winners[0].id === mp.myId
+          ? "Ai câștigat coroana, șefu'!"
+          : `Câștigător: ${winners[0].name}`;
   const list = $("podium-list");
   list.innerHTML = "";
   players.forEach((player, i) => {
     const row = playerRow(player, i + 1);
-    if (allDone && i === 0) row.classList.add("lb-winner");
+    if (allDone && winners.some((w) => w.id === player.id)) row.classList.add("lb-winner");
     list.appendChild(row);
   });
   $("btn-rematch").hidden = !mp.isHost;
@@ -866,6 +1016,7 @@ function showLobby() {
   $("lobby-code").textContent = mp.code;
   const link = `${location.origin}${location.pathname}?room=${mp.code}`;
   $("lobby-link").value = link;
+  $("lobby-mode").value = mp.mode;
   $("lobby-host-controls").hidden = !mp.isHost;
   $("lobby-guest-note").hidden = mp.isHost;
   renderLobby();
@@ -928,9 +1079,17 @@ $("btn-copy-link").addEventListener("click", async () => {
     if (saved) $("mp-nickname").value = saved;
   } catch { /* ignorăm */ }
   const room = new URLSearchParams(location.search).get("room");
-  if (room && /^[A-Za-z]{5}$/.test(room)) {
+  if (room && MP_CODE_RE.test(room.toUpperCase())) {
     $("mp-code-input").value = room.toUpperCase();
     $("mp-section").scrollIntoView({ behavior: "smooth", block: "center" });
     $("mp-nickname").focus();
   }
 })();
+
+/* ---------- Export pentru teste (Node), partea multiplayer ---------- */
+if (typeof module !== "undefined" && module.exports) {
+  Object.assign(module.exports, {
+    mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace,
+    mpJoinRoom, mpCreateRoom, mpUniqueName, mpSanitizePlayers, renderPodium,
+  });
+}

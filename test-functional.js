@@ -1,0 +1,309 @@
+// Teste funcționale / de regresie pentru GeoQuiz România.
+// Rulează: node test-functional.js
+"use strict";
+
+/* ---------- Stub DOM suficient de realist ---------- */
+function makeEl(tag = "div") {
+  const el = {
+    tag, hidden: false, textContent: "", value: "", className: "", dataset: {},
+    disabled: false, style: {}, children: [], _listeners: {}, _classes: new Set(),
+    focus() {}, scrollIntoView() {}, select() {},
+    addEventListener(type, fn) { (this._listeners[type] ||= []).push(fn); },
+    appendChild(child) { this.children.push(child); return child; },
+    click() {
+      if (this.disabled) return;
+      for (const fn of this._listeners.click || []) fn({ preventDefault() {} });
+    },
+    querySelector(sel) {
+      if (sel === ".lb-name") return this._lbName || (this._lbName = makeEl("span"));
+      return makeEl();
+    },
+  };
+  el.classList = {
+    add: (c) => el._classes.add(c),
+    remove: (c) => el._classes.delete(c),
+    toggle: (c, force) => { force ? el._classes.add(c) : el._classes.delete(c); },
+    contains: (c) => el._classes.has(c),
+  };
+  Object.defineProperty(el, "lastChild", { get: () => el.children[el.children.length - 1] });
+  Object.defineProperty(el, "innerHTML", {
+    get: () => el._html || "",
+    set: (html) => {
+      el._html = html;
+      el.children = [];
+      el._lbName = null;
+      // Butonul de răspuns are 2 span-uri; rândul de clasament are .lb-name.
+      if (html.includes("answer-key")) el.children = [makeEl("span"), makeEl("span")];
+    },
+  });
+  return el;
+}
+
+const elements = new Map();
+const docListeners = {};
+global.document = {
+  getElementById: (id) => {
+    if (!elements.has(id)) elements.set(id, makeEl());
+    return elements.get(id);
+  },
+  querySelectorAll: () => [],
+  addEventListener: (type, fn) => { (docListeners[type] ||= []).push(fn); },
+  createElement: (tag) => makeEl(tag),
+  body: makeEl("body"),
+  execCommand() {},
+};
+const store = new Map();
+global.localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+};
+global.location = { search: "", origin: "http://localhost", pathname: "/" };
+// Timer controlat manual: reținem callback-ul, nu-l rulăm automat.
+let intervalCb = null;
+global.setInterval = (fn) => { intervalCb = fn; return 1; };
+global.clearInterval = () => { intervalCb = null; };
+
+const app = require("./app.js");
+const {
+  COUNTIES, RELIEF_QUESTIONS, CITY_QUESTIONS, buildRound, mulberry32, ROUND_LENGTH,
+  loadHighscore, gradeMessage, state, screens, showScreen,
+  startGame, showQuestion, answer, nextQuestion,
+  mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace, mpJoinRoom, renderPodium,
+} = app;
+const $ = (id) => document.getElementById(id);
+
+let failures = 0;
+function check(name, cond) {
+  console.log(`${cond ? "✅" : "❌"} ${name}`);
+  if (!cond) failures++;
+}
+
+/* ---------- Integritatea băncii de întrebări ---------- */
+check("41 de județe, fără duplicate de județ/reședință",
+  COUNTIES.length === 41 &&
+  new Set(COUNTIES.map((c) => c[0])).size === 41 &&
+  new Set(COUNTIES.map((c) => c[1])).size === 41);
+
+for (const [label, bank] of [["relief", RELIEF_QUESTIONS], ["orașe", CITY_QUESTIONS]]) {
+  check(`${label}: întrebări unice, 3 variante greșite distincte, corectul nu e printre ele, explicație prezentă`,
+    new Set(bank.map((q) => q[0])).size === bank.length &&
+    bank.every((q) => q[0] && q[1] && q[2].length === 3 &&
+      new Set(q[2]).size === 3 && !q[2].includes(q[1]) && q[3] && q[3].length >= 10));
+}
+const allText = JSON.stringify([COUNTIES, RELIEF_QUESTIONS, CITY_QUESTIONS]);
+check("diacritice corecte (ș/ț cu virgulă, nu ş/ţ cu sedilă)",
+  !/[şţŞŢ]/.test(allText) && /ș/.test(allText) && /ț/.test(allText));
+
+let roundsOk = true;
+for (let seed = 0; seed < 500; seed++) {
+  for (const mode of ["judete", "relief", "orase", "mix"]) {
+    const r = buildRound(mode, mulberry32(seed));
+    if (r.length !== ROUND_LENGTH ||
+        new Set(r.map((q) => q.text)).size !== r.length ||
+        r.some((q) => q.options.length !== 4 || new Set(q.options).size !== 4 ||
+          !q.options.includes(q.correct) || !q.fact)) roundsOk = false;
+  }
+}
+check("2000 de runde seed-uite: fără întrebări duplicate, opțiuni valide", roundsOk);
+check("seed-uri extreme deterministe (0, -1, 2^32-1)",
+  [0, -1, 4294967295].every((s) =>
+    JSON.stringify(buildRound("mix", mulberry32(s))) ===
+    JSON.stringify(buildRound("mix", mulberry32(s)))));
+
+/* ---------- localStorage corupt ---------- */
+for (const bad of ["nu-e-json", '"abc"', "123", '{"score":"x"}', '{"score":-5}', '{"score":null}', "{}"]) {
+  store.set("geoquiz-romania-highscore", bad);
+  check(`record corupt ${bad} -> null`, loadHighscore() === null);
+}
+store.set("geoquiz-romania-highscore", '{"score":500}');
+check("record valid se citește", loadHighscore().score === 500);
+store.clear();
+
+/* ---------- Flux single-player ---------- */
+state.multiplayer = false;
+startGame("mix", 42);
+check("startGame: ecran joc, 10 întrebări, index 0",
+  !screens.game.hidden && state.questions.length === 10 && state.index === 0);
+
+nextQuestion();
+check("Next fără răspuns NU sare întrebarea (dublu-click)", state.index === 0);
+
+const q0 = state.questions[0];
+const correctBtn = $("answers").children.find((b) => b.lastChild.textContent === q0.correct);
+correctBtn.click();
+const scoreAfterOne = state.score;
+check("răspuns corect: scor 100–150, serie 1",
+  scoreAfterOne >= 100 && scoreAfterOne <= 150 && state.streak === 1 && state.correctCount === 1);
+correctBtn.click();
+answer(q0.correct, correctBtn);
+check("dublu-click pe răspuns nu dublează scorul", state.score === scoreAfterOne);
+
+nextQuestion();
+nextQuestion();
+check("dublu Next avansează o singură întrebare", state.index === 1);
+
+// Răspuns după deadline = timeout, chiar dacă e cel corect.
+state.streak = 3;
+state.deadline = Date.now() - 1000;
+const q1 = state.questions[1];
+answer(q1.correct, null);
+check("click după expirarea timpului = timeout, serie resetată",
+  state.correctCount === 1 && state.streak === 0 &&
+  $("feedback-title").textContent.includes("Timpul a expirat"));
+
+// Timerul expiră singur.
+nextQuestion();
+state.deadline = Date.now() - 1;
+intervalCb && intervalCb();
+check("tick de timer după deadline răspunde cu timeout", state.answered === true);
+
+/* ---------- Tastatură ---------- */
+nextQuestion(); // întrebarea 4, nerăspunsă
+const keydown = docListeners.keydown[0];
+keydown({ key: "b", repeat: false, preventDefault() {} });
+check("tasta B răspunde la a doua variantă", state.answered === true);
+let prevented = false;
+keydown({ key: "Enter", repeat: false, preventDefault() { prevented = true; } });
+check("Enter avansează o dată și face preventDefault (fără click dublu pe Next)",
+  prevented && state.index === 4 && state.answered === false);
+keydown({ key: "2", repeat: false, preventDefault() {} });
+check("tasta 2 încă merge", state.answered === true);
+
+/* ---------- Rundă mai scurtă decât ROUND_LENGTH ---------- */
+startGame("mix", 7);
+state.questions = state.questions.slice(0, 3);
+state.roundLength = 3;
+state.index = 0; state.score = 0; state.correctCount = 0; state.bestStreak = 0;
+showQuestion();
+for (let i = 0; i < 3; i++) {
+  answer(state.questions[state.index].correct, null);
+  nextQuestion();
+}
+check("rundă de 3 întrebări se termină curat, acuratețe 100%",
+  !screens.end.hidden && $("stat-accuracy").textContent === "100%");
+check("gradeMessage pe total mic", gradeMessage(3, 3).startsWith("3/3") && gradeMessage(10, 10).startsWith("10/10"));
+
+/* ---------- Multiplayer: gazdă ---------- */
+function resetMp() {
+  mpReset();
+  showScreen("start");
+  state.multiplayer = false;
+}
+resetMp();
+mp.isHost = true; mp.myId = "host"; mp.code = "ABCDE"; mp.mode = "mix";
+mp.players = new Map([["host", { id: "host", name: "Razvan", index: 0, score: 0, streak: 0, finished: false, connected: true, host: true, waiting: false }]]);
+const sent = [];
+const guestConn = { peer: "g1", open: true, send: (m) => sent.push(m) };
+
+mpHostOnData(guestConn, { type: "join", name: "Razvan" });
+check("nickname duplicat devine unic", mp.players.get("g1").name === "Razvan (2)");
+
+mpHostOnData({ peer: "g2", open: true, send() {} }, { type: "join", name: "   " });
+check("nickname gol primește nume implicit", /^Jucător \d+$/.test(mp.players.get("g2").name));
+
+mp.racing = true; mp.seed = 12345;
+mp.players.get("g1").score = 500; mp.players.get("g1").index = 5;
+mpHostOnData(guestConn, { type: "join", name: "Altul" });
+check("re-join același peer nu resetează progresul",
+  mp.players.get("g1").score === 500 && mp.players.get("g1").index === 5);
+
+mpHostOnData(guestConn, { type: "progress", index: 999, score: 999999, streak: -3, finished: false });
+const g1 = mp.players.get("g1");
+check("progres de la guest e clampat la limite valide",
+  g1.index === ROUND_LENGTH && g1.score === ROUND_LENGTH * 150 && g1.streak === 0);
+mpHostOnData(guestConn, { type: "progress", index: 2, score: 1400, streak: 9, finished: false });
+check("scor/serie clampate la întrebările răspunse (max 150/întrebare)",
+  g1.score === 300 && g1.streak === 2);
+mpHostOnData(guestConn, { type: "progress", index: "x", score: NaN, streak: null, finished: true });
+check("progres NaN/string nu sparge clasamentul",
+  Number.isFinite(g1.score) && Number.isFinite(g1.index));
+
+// Intrare târzie în cursă: primește start cu același seed.
+sent.length = 0;
+mp.players.get("host").finished = false;
+mpHostOnData({ peer: "g3", open: true, send: (m) => sent.push(m) }, { type: "join", name: "Târziu" });
+check("jucător intrat în mijlocul cursei primește start cu seedul cursei",
+  sent.some((m) => m.type === "start" && m.seed === 12345) && mp.players.get("g3").waiting === false);
+
+// Intrare după ce toți au terminat: așteaptă revanșa, nu blochează podiumul.
+for (const p of mp.players.values()) { p.finished = true; }
+mpHostOnData({ peer: "g4", open: true, send() {} }, { type: "join", name: "Și mai târziu" });
+check("jucător intrat după final așteaptă revanșa", mp.players.get("g4").waiting === true);
+showScreen("podium");
+renderPodium();
+check("podium: waiting nu blochează revanșa",
+  $("btn-rematch").disabled === false && $("podium-title").textContent === "Clasament final");
+
+// Egalitate + deconectat neterminat cu scor mare nu câștigă.
+resetMp();
+mp.isHost = true; mp.myId = "host"; mp.racing = true;
+mp.players = new Map([
+  ["host", { id: "host", name: "Ana", index: 10, score: 900, streak: 0, finished: true, connected: true, host: true, waiting: false }],
+  ["g1", { id: "g1", name: "Ben", index: 10, score: 900, streak: 0, finished: true, connected: true, host: false, waiting: false }],
+  ["g2", { id: "g2", name: "Cory", index: 9, score: 1400, streak: 0, finished: false, connected: false, host: false, waiting: false }],
+]);
+showScreen("podium");
+renderPodium();
+check("egalitate anunțată, deconectatul neterminat nu ia coroana",
+  $("podium-winner").textContent.includes("Egalitate") &&
+  $("podium-winner").textContent.includes("Ana") &&
+  !$("podium-winner").textContent.includes("Cory"));
+
+// Revanșa scoate deconectații și generează seed nou.
+mp.conns = new Map();
+mpStartRace();
+check("revanșă: deconectatul e scos, scoruri resetate, seed setat",
+  !mp.players.has("g2") && mp.players.get("host").score === 0 &&
+  typeof mp.seed === "number" && !screens.game.hidden);
+const firstSeed = mp.seed;
+mpStartRace(); // în mijlocul cursei: ignorat
+check("start duplicat în mijlocul cursei e ignorat", mp.seed === firstSeed);
+
+/* ---------- Multiplayer: oaspete ---------- */
+resetMp();
+mp.myId = "me";
+let threw = false;
+try {
+  mpGuestOnData({ type: "lobby", players: "stricat", mode: "mix" });
+  mpGuestOnData({ type: "leaderboard", players: [{ id: "x", name: "X", score: "mult", index: 99 }] });
+  mpGuestOnData(null); mpGuestOnData("junk");
+} catch { threw = true; }
+check("mesaje malformate de la gazdă nu aruncă", !threw && mp.players.get("x").score === 0);
+
+mpGuestOnData({ type: "start", seed: "nu-i-numar", mode: "mix" });
+check("start cu seed invalid e ignorat", screens.game.hidden === true);
+mpGuestOnData({ type: "start", seed: 999, mode: "mod-inexistent" });
+check("start cu mod invalid cade pe mix, cursa pornește",
+  !screens.game.hidden && state.mode === "mix" && state.multiplayer === true);
+const idxBefore = state.index;
+mpGuestOnData({ type: "start", seed: 111, mode: "judete" });
+check("start duplicat în mijlocul cursei nu restartează oaspetele",
+  state.index === idxBefore && state.mode === "mix");
+
+// Gazda pleacă din lobby: oaspetele e anunțat pe ecranul de lobby.
+resetMp();
+mp.peer = { destroy() {} }; mp.racing = false;
+showScreen("lobby");
+mpHostLeft();
+check("gazda plecată din lobby e anunțată în lobby",
+  $("lobby-guest-note").hidden === false &&
+  $("lobby-guest-note").textContent.includes("Gazda a părăsit"));
+
+// Cod invalid cu I/L/O: respins local, fără Peer creat.
+resetMp();
+let peerCreated = false;
+global.Peer = class { constructor() { peerCreated = true; } on() {} };
+$("mp-code-input").value = "ILOAB";
+mpJoinRoom();
+check("cod cu I/L/O respins instant, fără conexiune",
+  peerCreated === false && $("mp-error").hidden === false);
+delete global.Peer;
+
+// Modul nu se scurge dintr-o cameră în alta.
+mp.mode = "relief";
+mpReset();
+check("mpReset resetează modul la mix și selectul",
+  mp.mode === "mix" && $("lobby-mode").value === "mix");
+
+console.log(failures === 0 ? "\nToate testele funcționale au trecut 🏁" : `\n${failures} teste au picat`);
+process.exit(failures === 0 ? 0 : 1);
