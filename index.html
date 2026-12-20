@@ -46,12 +46,31 @@
         </button>
       </div>
 
+
+      <section id="mp-section" class="mp-section" aria-label="Multiplayer">
+        <h2 class="mp-title">🏁 Multiplayer — cursă cu prietenii</h2>
+        <p class="mp-desc">Aceleași întrebări pentru toți, clasament live. Cine răspunde rapid și corect câștigă!</p>
+        <label class="mp-label" for="mp-nickname">Numele tău</label>
+        <input id="mp-nickname" class="mp-input" type="text" maxlength="20" placeholder="Ex: Razvan" autocomplete="off">
+        <div class="mp-actions">
+          <button id="btn-create-room" class="btn-primary" type="button">Creează cameră</button>
+          <div class="mp-join">
+            <input id="mp-code-input" class="mp-input mp-code-input" type="text" maxlength="5" placeholder="COD" aria-label="Codul camerei" autocomplete="off">
+            <button id="btn-join-room" class="btn-secondary" type="button">Intră în cameră</button>
+          </div>
+        </div>
+        <p id="mp-error" class="mp-error" role="alert" hidden></p>
+      </section>
+
       <p id="highscore-start" class="highscore" hidden></p>
       <p class="hint">Sfat: poți răspunde și cu tastele <kbd>1</kbd>–<kbd>4</kbd>.</p>
     </section>
 
     <!-- Game screen -->
     <section id="screen-game" class="screen" hidden>
+      <p id="mp-banner" class="mp-banner" role="alert" hidden></p>
+      <div class="game-layout">
+      <div class="game-main">
       <div class="hud">
         <div class="hud-item">
           <span class="hud-label">Întrebarea</span>
@@ -85,6 +104,12 @@
         <p id="feedback-fact" class="feedback-fact"></p>
         <button id="btn-next" class="btn-primary" type="button">Următoarea întrebare →</button>
       </div>
+      </div>
+      <aside id="leaderboard-panel" class="leaderboard" hidden aria-label="Clasament live">
+        <h3>🏁 Clasament live</h3>
+        <ol id="leaderboard-list" class="lb-list"></ol>
+      </aside>
+      </div>
     </section>
 
     <!-- End screen -->
@@ -116,11 +141,52 @@
       </div>
     </section>
 
+
+    <!-- Lobby multiplayer -->
+    <section id="screen-lobby" class="screen" hidden>
+      <h2 class="end-title">🏁 Camera de cursă</h2>
+      <p class="lobby-code-label">Codul camerei</p>
+      <p id="lobby-code" class="lobby-code">-----</p>
+      <div class="lobby-link-row">
+        <input id="lobby-link" class="mp-input" type="text" readonly aria-label="Link de invitație">
+        <button id="btn-copy-link" class="btn-secondary" type="button">Copiază linkul</button>
+      </div>
+      <p class="hint">Trimite codul sau linkul prietenilor — intră direct în cameră.</p>
+      <p id="lobby-count" class="lobby-count"></p>
+      <ul id="lobby-players" class="lobby-players"></ul>
+      <p class="lobby-mode-line">Mod de joc: <strong id="lobby-mode-label">Mix total</strong></p>
+      <div id="lobby-host-controls" hidden>
+        <label class="mp-label" for="lobby-mode">Alege modul</label>
+        <select id="lobby-mode" class="mp-input">
+          <option value="mix" selected>🔥 Mix total</option>
+          <option value="judete">🗺️ Județe &amp; reședințe</option>
+          <option value="relief">⛰️ Relief &amp; râuri</option>
+          <option value="orase">🏙️ Orașe</option>
+        </select>
+        <button id="btn-start-race" class="btn-primary btn-start-race" type="button">🏎️ Start cursa!</button>
+      </div>
+      <p id="lobby-guest-note" class="hint" hidden>Așteptăm ca gazda să dea startul… 🏁</p>
+      <button id="btn-leave-lobby" class="btn-secondary" type="button">Ieși din cameră</button>
+    </section>
+
+    <!-- Podium multiplayer -->
+    <section id="screen-podium" class="screen" hidden>
+      <h2 id="podium-title" class="end-title">🏆 Clasament final</h2>
+      <p id="podium-winner" class="end-grade"></p>
+      <ol id="podium-list" class="lb-list podium-list"></ol>
+      <div class="end-actions">
+        <button id="btn-rematch" class="btn-primary" type="button" hidden>🔁 Revanșă</button>
+        <button id="btn-leave-podium" class="btn-secondary" type="button">Ieși</button>
+      </div>
+      <p id="podium-wait" class="hint" hidden>Gazda poate porni revanșa. Rămâi în cameră! 🏎️</p>
+    </section>
+
     <footer class="app-footer">
       <p>Făcut pentru bacalaureat · profil uman · geografie</p>
     </footer>
   </main>
 
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

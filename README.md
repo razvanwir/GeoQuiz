@@ -3,7 +3,7 @@
 Joc de geografie pentru bacalaureat: județe și reședințe, relief, râuri,
 orașe și regiuni — în runde rapide de 10 întrebări, contra cronometru.
 
-**Joacă online:** https://razvanwir.github.io/GeoQuiz/
+**Joacă online:** https://razvanwir-geoquiz.netlify.app/ (sau https://razvanwir.github.io/GeoQuiz/)
 
 ## Cum se joacă
 
@@ -16,6 +16,25 @@ orașe și regiuni — în runde rapide de 10 întrebări, contra cronometru.
    salvează automat în browser.
 
 Poți răspunde cu mouse-ul, cu degetul sau cu tastele `1`–`4`.
+
+
+## 🏁 Multiplayer — cursă cu prietenii
+
+Poți juca în timp real cu prietenii, fără cont și fără server propriu
+(conexiune peer-to-peer prin [PeerJS](https://peerjs.com/)):
+
+1. Unul dintre voi apasă **Creează cameră** și primește un **cod de 5 litere**
+   plus un link de invitație (`?room=COD`).
+2. Prietenii intră cu codul sau direct din link, își aleg un nume și apar
+   în lobby. Gazda alege modul de joc și apasă **Start cursa!**
+3. Toți primesc **aceleași 10 întrebări, în aceeași ordine** (generate dintr-un
+   seed comun), fiecare răspunde în ritmul lui, cu același timer de 15 secunde.
+4. **Clasamentul live** arată în timp real pozițiile, progresul și scorurile —
+   perfect de filmat pentru un clip. 🏎️
+5. La final: podium cu câștigătorul și buton de **Revanșă** în aceeași cameră.
+
+Dacă un jucător se deconectează, e marcat „deconectat" și cursa continuă.
+Multiplayerul are nevoie de internet; single-player merge și offline.
 
 ## Ce conține
 
@@ -32,11 +51,13 @@ Poți răspunde cu mouse-ul, cu degetul sau cu tastele `1`–`4`.
 
 ## Tehnologie
 
-HTML, CSS și JavaScript pur. Fără framework-uri, fără build, fără CDN-uri:
-deschizi `index.html` și merge, inclusiv offline sau de pe telefon.
+HTML, CSS și JavaScript pur, fără framework-uri și fără build. Singura
+dependență externă e PeerJS (CDN), folosită doar pentru multiplayer;
+single-player merge offline, direct din `index.html`.
 
 ```
-index.html   — structura paginii (3 ecrane: start, joc, final)
+index.html   — structura paginii (start, joc, final, lobby, podium)
+test-seeded.js — test Node: același seed = aceeași rundă (node test-seeded.js)
 style.css    — design dark, responsive, mobile-first
 app.js       — banca de întrebări + logica jocului
 ```
