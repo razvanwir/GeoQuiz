@@ -2,8 +2,8 @@
 
 :root {
   --bg: #0d1117;
-  --surface: #161b22;
-  --surface-2: #1c2330;
+  --surface: rgba(20, 27, 38, 0.88);
+  --surface-2: rgba(28, 37, 52, 0.92);
   --border: #2a3342;
   --text: #e6edf3;
   --muted: #9aa7b4;
@@ -23,20 +23,116 @@
 }
 
 body {
-  background: radial-gradient(1200px 600px at 50% -10%, #1a2436 0%, var(--bg) 60%);
+  background:
+    radial-gradient(900px 520px at 72% 18%, rgba(61, 220, 151, 0.10) 0%, transparent 60%),
+    radial-gradient(1100px 650px at 50% -10%, #1b2942 0%, transparent 62%),
+    radial-gradient(120% 90% at 50% 110%, rgba(0, 0, 0, 0.55) 0%, transparent 55%),
+    linear-gradient(180deg, #0c1220 0%, var(--bg) 55%, #090d14 100%);
+  background-attachment: fixed;
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   min-height: 100vh;
   line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* Romania map silhouette, fixed behind everything */
+.map-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.map-bg svg {
+  width: min(1180px, 150vw);
+  max-height: 96vh;
+  transform: translateX(6%) rotate(-2deg);
+  opacity: 0.9;
+}
+
+.map-outline {
+  stroke: rgba(61, 220, 151, 0.42);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  animation: map-breathe 9s ease-in-out infinite;
+}
+
+.map-inner {
+  fill: none;
+  stroke: rgba(147, 197, 253, 0.20);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 2 14;
+}
+
+.map-river {
+  fill: none;
+  stroke: rgba(91, 140, 255, 0.30);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 7 9;
+  animation: river-flow 26s linear infinite;
+}
+
+.map-cities circle {
+  fill: rgba(242, 201, 76, 0.75);
+  stroke: rgba(242, 201, 76, 0.25);
+  stroke-width: 7;
+}
+
+@keyframes map-breathe {
+  0%, 100% { stroke-opacity: 0.75; }
+  50% { stroke-opacity: 1; }
+}
+
+@keyframes river-flow {
+  to { stroke-dashoffset: -320; }
+}
+
+@media (max-width: 640px) {
+  .map-bg svg {
+    width: 175vw;
+    transform: translate(10%, -4%) rotate(-2deg);
+    opacity: 0.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-outline,
+  .map-river {
+    animation: none;
+  }
+}
+
+/* Frosted cards so the map shows through without hurting readability */
+.mode-card,
+.hud-item,
+.answer-btn,
+.feedback,
+.stat,
+.mp-section,
+.leaderboard,
+.lobby-player {
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
 }
 
 /* Thin tricolor accent, tasteful rather than loud. */
 .flag-bar {
+  position: relative;
+  z-index: 2;
   height: 5px;
   background: linear-gradient(to right, #002b7f 0 33.3%, #fcd116 33.3% 66.6%, #ce1126 66.6% 100%);
 }
 
 .app {
+  position: relative;
+  z-index: 1;
   max-width: 640px;
   margin: 0 auto;
   padding: 28px 18px 40px;
