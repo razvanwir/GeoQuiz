@@ -5,8 +5,8 @@
 // Stub minimal de DOM, cât să se încarce app.js în Node.
 const stubEl = () => ({
   hidden: false, textContent: "", value: "", className: "", dataset: {},
-  classList: { toggle() {}, add() {}, remove() {} },
-  addEventListener() {}, appendChild() {}, focus() {}, scrollIntoView() {},
+  classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
+  addEventListener() {}, appendChild() {}, focus() {}, scrollIntoView() {}, setAttribute() {},
   querySelector: () => stubEl(), style: {}, children: [],
 });
 global.document = {
@@ -14,7 +14,7 @@ global.document = {
   querySelectorAll: () => [],
   addEventListener() {},
   createElement: () => stubEl(),
-  body: { classList: { toggle() {}, remove() {} } },
+  body: { classList: { toggle() {}, remove() {}, contains: () => false } },
 };
 global.localStorage = { getItem: () => null, setItem() {} };
 global.location = { search: "", origin: "http://localhost", pathname: "/" };

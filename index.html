@@ -8,14 +8,24 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <canvas id="snow-canvas" class="snow-canvas xmas-only" aria-hidden="true"></canvas>
   <main class="app">
     <header class="app-header">
+      <div class="xmas-lights xmas-only" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <svg class="xmas-hat xmas-only" viewBox="0 0 90 70" aria-hidden="true">
+        <path class="xmas-hat-red" d="M14 58 C16 30 34 12 58 6 C72 3 84 10 82 20 C81 28 72 30 66 26 C58 34 54 46 56 58 Z"/>
+        <rect class="xmas-hat-fur" x="8" y="54" width="56" height="13" rx="6.5"/>
+        <circle class="xmas-hat-fur" cx="82" cy="24" r="9"/>
+      </svg>
       <div class="banner">
         <span class="banner-star" aria-hidden="true">✦</span>
         <h1>GeoQuiz <span>România</span></h1>
         <span class="banner-star" aria-hidden="true">✦</span>
       </div>
       <p class="tagline">Cucerește harta, teritoriu cu teritoriu. Geografie pentru bac, ca un joc de societate.</p>
+      <p class="xmas-ribbon xmas-only">Ediția de Crăciun</p>
       <div class="heraldic-rule" aria-hidden="true"><i></i><i></i><i></i></div>
     </header>
 
@@ -137,6 +147,17 @@
         </div>
         <p id="mp-error" class="mp-error" role="alert" hidden></p>
       </section>
+
+      <section id="hof-section" class="hof-section" aria-label="Clasamentul cuceritorilor">
+        <h2 class="section-title"><span>Clasamentul cuceritorilor</span></h2>
+        <p class="mp-desc"><strong>Hall of Fame.</strong> Cei mai buni cuceritori ai hărții, din toate campaniile. Termină o rundă și intră în istorie.</p>
+        <p id="hof-status" class="hof-status" role="status">Se încarcă clasamentul…</p>
+        <ol id="hof-list" class="lb-list hof-list"></ol>
+        <p id="hof-note" class="hint" hidden></p>
+        <div class="hof-actions">
+          <button id="btn-hof-refresh" class="btn-secondary" type="button">Reîmprospătează</button>
+        </div>
+      </section>
     </section>
 
     <!-- Game screen -->
@@ -211,6 +232,18 @@
         <p id="end-record" class="end-record" hidden>Record nou! Ai bătut scorul tău cel mai bun.</p>
         <p id="highscore-end" class="highscore" hidden></p>
 
+        <div id="end-leaderboard" class="end-leaderboard">
+          <p id="end-lb-status" class="end-lb-status" role="status"></p>
+          <div id="end-lb-form" class="end-lb-form" hidden>
+            <label class="mp-label" for="end-lb-name">Numele tău în clasament</label>
+            <div class="end-lb-row">
+              <input id="end-lb-name" class="mp-input" type="text" maxlength="20" placeholder="Ex: Razvan" autocomplete="off">
+              <button id="btn-end-lb-submit" class="btn-primary" type="button">Trimite scorul</button>
+            </div>
+            <p id="end-lb-error" class="mp-error" role="alert" hidden></p>
+          </div>
+        </div>
+
         <div class="end-actions">
           <button id="btn-again" class="btn-primary" type="button">Joacă din nou</button>
           <button id="btn-menu" class="btn-secondary" type="button">Schimbă modul</button>
@@ -265,6 +298,7 @@
     <footer class="app-footer">
       <div class="heraldic-rule" aria-hidden="true"><i></i><i></i><i></i></div>
       <p>Făcut pentru bacalaureat · profil uman · geografie</p>
+      <button id="btn-xmas-toggle" class="xmas-toggle" type="button" aria-pressed="false">Tema de Crăciun: oprită</button>
     </footer>
   </main>
 

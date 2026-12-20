@@ -549,6 +549,7 @@ function endGame() {
   if (isRecord && state.score > 0) saveHighscore(state.score);
   $("end-record").hidden = !isRecord || state.score === 0;
   renderHighscore();
+  lbOnGameEnd();
 }
 
 /* ---------- Evenimente ---------- */
@@ -562,6 +563,7 @@ $("btn-again").addEventListener("click", () => { state.multiplayer = false; star
 $("btn-menu").addEventListener("click", () => {
   renderHighscore();
   showScreen("start");
+  lbRefresh().catch(() => {});
 });
 
 document.addEventListener("keydown", (event) => {
@@ -1086,10 +1088,379 @@ $("btn-copy-link").addEventListener("click", async () => {
   }
 })();
 
+/* ---------- Clasamentul cuceritorilor (global + local) ---------- */
+
+// Global: Netlify Function + Blobs (vezi netlify/functions/leaderboard.mjs).
+// Dacă API-ul nu răspunde (fișier local, GitHub Pages, offline), arătăm
+// clasamentul local din localStorage: cel mai bun scor per nume, pe dispozitiv.
+const LB_API = "/api/leaderboard";
+const LB_API_FALLBACK = "/.netlify/functions/leaderboard";
+const LB_LOCAL_KEY = "geoquiz-romania-local-leaderboard";
+const LB_MAX_SCORE = ROUND_LENGTH * 150; // 100 + bonus max. 50, per întrebare
+
+let lbGlobalAvailable = null; // null = nu știm încă, true/false după primul fetch
+let lbPendingEntry = null;    // scorul rundei încheiate, netrimis încă (fără nume)
+
+function lbSavedNickname() {
+  try {
+    const name = (localStorage.getItem(NICK_KEY) || "").trim();
+    return [...name].length >= 2 ? [...name].slice(0, 20).join("") : "";
+  } catch {
+    return "";
+  }
+}
+
+function lbClampEntry(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const name = [...String(raw.name || "").trim().replace(/\s+/g, " ")].slice(0, 20).join("");
+  if ([...name].length < 2 || /[<>&]/.test(name)) return null;
+  const total = mpClampInt(raw.total, 1, ROUND_LENGTH);
+  return {
+    name,
+    score: mpClampInt(raw.score, 0, LB_MAX_SCORE),
+    mode: Object.hasOwn(MODE_LABELS, raw.mode) ? raw.mode : "mix",
+    correct: mpClampInt(raw.correct, 0, total),
+    total,
+    ts: typeof raw.ts === "string" ? raw.ts : "",
+  };
+}
+
+function lbSort(entries) {
+  return [...entries].sort((a, b) =>
+    b.score - a.score || b.correct - a.correct || a.ts.localeCompare(b.ts));
+}
+
+/* ----- Clasament local (fallback) ----- */
+
+function lbLoadLocal() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LB_LOCAL_KEY) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return lbSort(parsed.map(lbClampEntry).filter(Boolean)).slice(0, 50);
+  } catch {
+    return [];
+  }
+}
+
+function lbSaveLocal(entry) {
+  const entries = lbLoadLocal();
+  const key = entry.name.toLowerCase();
+  const existing = entries.find((e) => e.name.toLowerCase() === key);
+  if (!existing || entry.score > existing.score) {
+    const next = lbSort([
+      ...entries.filter((e) => e.name.toLowerCase() !== key),
+      entry,
+    ]).slice(0, 100);
+    try { localStorage.setItem(LB_LOCAL_KEY, JSON.stringify(next)); } catch { /* ignorăm */ }
+    return next;
+  }
+  return entries;
+}
+
+/* ----- API global ----- */
+
+async function lbApiFetch(options) {
+  // Ruta frumoasă întâi; dacă funcția nu e rutată acolo (404), calea clasică.
+  let res = await fetch(LB_API, options);
+  if (res.status === 404) res = await fetch(LB_API_FALLBACK, options);
+  if (!res.ok) throw new Error(`leaderboard ${res.status}`);
+  return res.json();
+}
+
+async function lbFetchGlobal() {
+  const data = await lbApiFetch({ headers: { accept: "application/json" } });
+  if (!data || !Array.isArray(data.entries)) throw new Error("răspuns invalid");
+  return lbSort(data.entries.map(lbClampEntry).filter(Boolean)).slice(0, 50);
+}
+
+async function lbPostGlobal(entry) {
+  const data = await lbApiFetch({
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      name: entry.name, score: entry.score, mode: entry.mode,
+      correct: entry.correct, total: entry.total,
+    }),
+  });
+  if (!data || !Array.isArray(data.entries)) throw new Error("răspuns invalid");
+  return {
+    rank: Number.isInteger(data.rank) ? data.rank : null,
+    entries: lbSort(data.entries.map(lbClampEntry).filter(Boolean)).slice(0, 50),
+  };
+}
+
+/* ----- Randare Hall of Fame ----- */
+
+const LB_CROWN_SVG =
+  '<svg class="hof-crown" viewBox="0 0 64 44" aria-hidden="true">' +
+  '<path d="M4 38 L8 12 L22 26 L32 6 L42 26 L56 12 L60 38 Z"/>' +
+  '<rect x="4" y="38" width="56" height="4"/>' +
+  '<circle cx="8" cy="9" r="3.4"/><circle cx="32" cy="4" r="3.8"/><circle cx="56" cy="9" r="3.4"/></svg>';
+
+function lbRender(entries, { global }) {
+  const list = $("hof-list");
+  const status = $("hof-status");
+  const note = $("hof-note");
+  const me = lbSavedNickname().toLowerCase();
+  list.innerHTML = "";
+
+  if (!entries.length) {
+    status.textContent = "Încă niciun cuceritor în clasament. Fii primul care cucerește harta!";
+  } else {
+    status.textContent = global
+      ? "Cei mai buni cuceritori ai hărții, din toate campaniile."
+      : "Clasamentul de pe acest dispozitiv.";
+    entries.forEach((entry, i) => {
+      const li = document.createElement("li");
+      li.className = "lb-row hof-row" +
+        (i < 3 ? ` hof-rank-${i + 1}` : "") +
+        (me && entry.name.toLowerCase() === me ? " lb-me" : "");
+      li.innerHTML =
+        `<span class="lb-pos">${i + 1}</span>` +
+        `<span class="lb-main"><span class="lb-name"></span>` +
+        `<span class="hof-mode"></span></span>` +
+        `<span class="lb-meta"><strong></strong><br><span class="hof-correct"></span></span>`;
+      const nameEl = li.querySelector(".lb-name");
+      if (i === 0) nameEl.innerHTML = LB_CROWN_SVG;
+      nameEl.appendChild(document.createTextNode(entry.name));
+      li.querySelector(".hof-mode").textContent = MODE_LABELS[entry.mode];
+      li.querySelector("strong").textContent = `${entry.score} pct`;
+      li.querySelector(".hof-correct").textContent = `${entry.correct}/${entry.total} corecte`;
+      list.appendChild(li);
+    });
+  }
+
+  note.hidden = global;
+  if (!global) {
+    note.textContent =
+      "Clasament local, salvat doar pe acest dispozitiv — cel global nu e disponibil momentan.";
+  }
+}
+
+async function lbRefresh() {
+  const btn = $("btn-hof-refresh");
+  btn.disabled = true;
+  $("hof-status").textContent = "Se încarcă clasamentul…";
+  try {
+    const entries = await lbFetchGlobal();
+    lbGlobalAvailable = true;
+    lbRender(entries, { global: true });
+  } catch {
+    lbGlobalAvailable = false;
+    lbRender(lbLoadLocal(), { global: false });
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ----- Trimiterea scorului la final de rundă (single-player) ----- */
+
+function lbSetEndStatus(text) {
+  $("end-lb-status").textContent = text;
+}
+
+async function lbSubmitEntry(entry) {
+  lbSaveLocal(entry); // local întâi: scorul nu se pierde niciodată
+  lbSetEndStatus("Se trimite scorul în clasamentul cuceritorilor…");
+  try {
+    const { rank, entries } = await lbPostGlobal(entry);
+    lbGlobalAvailable = true;
+    lbRender(entries, { global: true });
+    lbSetEndStatus(rank
+      ? `Ești pe locul ${rank} în clasamentul cuceritorilor!`
+      : "Scorul tău e în clasamentul cuceritorilor!");
+  } catch {
+    lbGlobalAvailable = false;
+    lbRender(lbLoadLocal(), { global: false });
+    lbSetEndStatus("Scor salvat în clasamentul local de pe acest dispozitiv.");
+  }
+}
+
+function lbOnGameEnd() {
+  const entry = lbClampEntry({
+    name: lbSavedNickname() || "Cuceritor",
+    score: state.score,
+    mode: state.mode,
+    correct: state.correctCount,
+    total: state.roundLength,
+    ts: new Date().toISOString(),
+  });
+  lbPendingEntry = entry;
+  $("end-lb-error").hidden = true;
+
+  if (!entry || entry.score <= 0) {
+    $("end-lb-form").hidden = true;
+    lbSetEndStatus("Fără puncte, fără loc în clasament. Mai o rundă?");
+    return;
+  }
+
+  const nickname = lbSavedNickname();
+  if (nickname) {
+    $("end-lb-form").hidden = true;
+    lbSubmitEntry({ ...entry, name: nickname }).catch(() => {});
+  } else {
+    // Fără nume salvat: îl cerem inline, o singură dată (se refolosește
+    // și la multiplayer, e aceeași cheie în localStorage).
+    lbSetEndStatus("Intră în clasamentul cuceritorilor cu scorul ăsta:");
+    $("end-lb-form").hidden = false;
+  }
+}
+
+function lbSubmitFromForm() {
+  const input = $("end-lb-name");
+  const name = [...input.value.trim().replace(/\s+/g, " ")].slice(0, 20).join("");
+  const error = $("end-lb-error");
+  if ([...name].length < 2 || /[<>&]/.test(name)) {
+    error.textContent = "Alege un nume de 2–20 de caractere, fără < sau >.";
+    error.hidden = false;
+    input.focus();
+    return;
+  }
+  error.hidden = true;
+  try { localStorage.setItem(NICK_KEY, name); } catch { /* ignorăm */ }
+  $("mp-nickname").value = name;
+  $("end-lb-form").hidden = true;
+  if (lbPendingEntry) {
+    const entry = { ...lbPendingEntry, name };
+    lbPendingEntry = null;
+    lbSubmitEntry(entry).catch(() => {});
+  }
+}
+
+$("btn-hof-refresh").addEventListener("click", () => { lbRefresh().catch(() => {}); });
+$("btn-end-lb-submit").addEventListener("click", lbSubmitFromForm);
+$("end-lb-name").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") lbSubmitFromForm();
+});
+
+/* La încărcare: încearcă globalul, cade pe local dacă nu răspunde. */
+lbRefresh().catch(() => {});
+
+/* ---------- Ediția de Crăciun ---------- */
+
+// Pornită automat în decembrie și primele zile din ianuarie; butonul din
+// subsol o poate opri/porni oricând, iar alegerea se păstrează.
+const XMAS_KEY = "geoquiz-romania-xmas";
+
+function xmasDefaultForDate(date) {
+  const month = date.getMonth();
+  return month === 11 || (month === 0 && date.getDate() <= 6);
+}
+
+function xmasInitialEnabled() {
+  try {
+    const saved = localStorage.getItem(XMAS_KEY);
+    if (saved === "on") return true;
+    if (saved === "off") return false;
+  } catch { /* ignorăm */ }
+  return xmasDefaultForDate(new Date());
+}
+
+let xmasSnow = null; // { stop() } cât timp ninge
+
+function xmasStartSnow() {
+  const canvas = $("snow-canvas");
+  if (!canvas || typeof canvas.getContext !== "function") return;
+  if (typeof matchMedia === "function" &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let width = 0;
+  let height = 0;
+  let flakes = [];
+  let rafId = null;
+  let last = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Densitate modestă, plafonată: lin pe mobil, fără să mănânce bateria.
+    const count = Math.min(90, Math.round(width / 14));
+    flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 1 + Math.random() * 2.2,
+      speed: 18 + Math.random() * 34,       // px/s, cădere lină
+      sway: 8 + Math.random() * 16,          // px, legănare laterală
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.35 + Math.random() * 0.5,
+    }));
+  }
+
+  function frame(now) {
+    rafId = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+    last = now;
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = "#ffffff";
+    for (const f of flakes) {
+      f.y += f.speed * dt;
+      f.phase += dt * 0.9;
+      if (f.y > height + 4) { f.y = -4; f.x = Math.random() * width; }
+      const x = f.x + Math.sin(f.phase) * f.sway * 0.35;
+      ctx.globalAlpha = f.alpha;
+      ctx.beginPath();
+      ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function onVisibility() {
+    if (document.hidden) {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = null;
+      last = 0;
+    } else if (rafId === null && xmasSnow) {
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  resize();
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", onVisibility);
+  rafId = requestAnimationFrame(frame);
+
+  xmasSnow = {
+    stop() {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = null;
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
+      ctx.clearRect(0, 0, width, height);
+      xmasSnow = null;
+    },
+  };
+}
+
+function xmasApply(enabled) {
+  document.body.classList.toggle("xmas", enabled);
+  const btn = $("btn-xmas-toggle");
+  btn.textContent = `Tema de Crăciun: ${enabled ? "pornită" : "oprită"}`;
+  btn.setAttribute("aria-pressed", String(enabled));
+  if (enabled && !xmasSnow) xmasStartSnow();
+  if (!enabled && xmasSnow) xmasSnow.stop();
+}
+
+$("btn-xmas-toggle").addEventListener("click", () => {
+  const enabled = !document.body.classList.contains("xmas");
+  try { localStorage.setItem(XMAS_KEY, enabled ? "on" : "off"); } catch { /* ignorăm */ }
+  xmasApply(enabled);
+});
+
+xmasApply(xmasInitialEnabled());
+
 /* ---------- Export pentru teste (Node), partea multiplayer ---------- */
 if (typeof module !== "undefined" && module.exports) {
   Object.assign(module.exports, {
     mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace,
     mpJoinRoom, mpCreateRoom, mpUniqueName, mpSanitizePlayers, renderPodium,
+    lbClampEntry, lbLoadLocal, lbSaveLocal, lbSort, lbOnGameEnd, lbRefresh,
+    xmasDefaultForDate, xmasInitialEnabled,
   });
 }

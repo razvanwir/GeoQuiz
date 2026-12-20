@@ -38,6 +38,30 @@ Poți juca în timp real cu prietenii, fără cont și fără server propriu
 Dacă un jucător se deconectează, e marcat „deconectat" și cursa continuă.
 Multiplayerul are nevoie de internet; single-player merge și offline.
 
+## Clasamentul cuceritorilor (Hall of Fame)
+
+Pe ecranul de start e clasamentul global: cele mai bune scoruri din
+single-player, cu top 3 evidențiat (coroană pentru locul 1). La finalul
+unei runde scorul se trimite automat cu numele salvat (același ca la
+multiplayer); dacă n-ai nume încă, ți-l cere o singură dată și ți se
+spune pe ce loc ești.
+
+- Backend: Netlify Function (`netlify/functions/leaderboard.mjs`) +
+  Netlify Blobs, fără server propriu. `GET /api/leaderboard` dă top 50,
+  `POST` validează și adaugă o intrare (se păstrează top 100).
+- Dacă API-ul nu răspunde (joci din fișier local, pe GitHub Pages sau
+  offline), clasamentul cade elegant pe unul **local**, salvat în
+  browser: cel mai bun scor per nume, doar pe dispozitivul tău.
+- Scorurile vin din client, deci clasamentul e bazat pe încredere, cu
+  validare de bun-simț pe server (nume, mod, limite de scor/răspunsuri).
+
+## Ediția de Crăciun
+
+În decembrie și primele zile din ianuarie jocul poartă haine de sărbătoare:
+ninsoare lină, luminițe calde pe banner, căciuliță de Moș și panglica
+„Ediția de Crăciun". Se poate opri/porni oricând din butonul din subsol;
+alegerea se păstrează. Cu `prefers-reduced-motion`, ninsoarea nu pornește.
+
 ## Ce conține
 
 - **93 de întrebări** în total:
@@ -55,16 +79,33 @@ Multiplayerul are nevoie de internet; single-player merge și offline.
 
 HTML, CSS și JavaScript pur, fără framework-uri și fără build. Singura
 dependență externă e PeerJS (CDN), folosită doar pentru multiplayer;
-single-player merge offline, direct din `index.html`.
+single-player merge offline, direct din `index.html`. Clasamentul global
+folosește o Netlify Function cu `@netlify/blobs` (vezi `package.json`).
 
 ```
-index.html   — structura paginii (start, joc, final, lobby, podium)
-test-seeded.js — test Node: același seed = aceeași rundă (node test-seeded.js)
-style.css    — design „Cucerirea României”: tablă de joc, pergament și aur
-app.js       — banca de întrebări + logica jocului
+index.html     — structura paginii (start, joc, final, lobby, podium)
+style.css      — design „Cucerirea României”: tablă de joc, pergament și aur
+app.js         — banca de întrebări + logica jocului
+netlify.toml   — publish din rădăcină + folderul de funcții
+package.json   — doar dependența @netlify/blobs pentru funcție
+netlify/functions/leaderboard.mjs — API-ul clasamentului global
+test-seeded.js      — același seed = aceeași rundă
+test-functional.js  — regresii single/multiplayer, clasament local, Crăciun
+test-leaderboard.mjs — validare + handler clasament (store fals)
 ```
 
-Pentru GitHub Pages: Settings → Pages → Deploy from branch `main`, folder `/ (root)`.
+Teste: `node test-seeded.js && node test-functional.js && node test-leaderboard.mjs`
+
+Pentru GitHub Pages: Settings → Pages → Deploy from branch `main`, folder
+`/ (root)` (clasamentul global nu merge acolo, cade pe cel local).
+
+### Deploy manual pe Netlify (zip)
+
+Arhiva trebuie să aibă **la rădăcină** (nu într-un subfolder):
+`index.html`, `style.css`, `app.js`, `netlify.toml`, `package.json` și
+folderul `netlify/functions/` cu `leaderboard.mjs`. Fără `netlify.toml` +
+`package.json` + `netlify/`, funcția de clasament nu se publică și site-ul
+cade pe clasamentul local.
 
 ## De ce
 

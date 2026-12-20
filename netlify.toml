@@ -1,0 +1,10 @@
+# GeoQuiz România pe Netlify: site static + o funcție pentru clasamentul global.
+# La deploy manual (zip), arhiva trebuie să conțină la rădăcină:
+# index.html, style.css, app.js, netlify.toml, package.json și
+# folderul netlify/functions/ (vezi README).
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"

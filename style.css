@@ -337,13 +337,46 @@ body.in-race .app { max-width: 1180px; }
 .btn-start-race { width: 100%; padding: 16px; font-size: 1.05rem; }
 #btn-leave-lobby { margin-top: 10px; }
 
+/* Hall of Fame: clasamentul cuceritorilor */
+.hof-section {
+  margin-top: 26px; padding: 24px;
+  background: radial-gradient(600px 240px at 50% -40px, rgba(201,162,39,0.20), transparent 70%), linear-gradient(180deg, var(--board-2), var(--board));
+  border: 1px solid var(--line); outline: 1px solid rgba(0,0,0,0.6);
+  box-shadow: inset 0 0 0 4px rgba(12,17,32,0.55), inset 0 0 0 5px var(--line-soft), 0 16px 36px rgba(0,0,0,0.5);
+}
+.hof-status { text-align: center; color: var(--parchment-dim); font-family: var(--serif); letter-spacing: 0.05em; margin: 0 0 16px; }
+.hof-list { max-width: 640px; margin: 0 auto; }
+.hof-list:empty { display: none; }
+.hof-row { border-left-color: var(--gold); }
+.hof-row .lb-name { display: flex; align-items: center; gap: 8px; }
+.hof-crown { width: 22px; height: auto; flex: 0 0 auto; fill: var(--gold-bright); filter: drop-shadow(0 2px 5px rgba(201,162,39,0.55)); }
+.hof-rank-1 .lb-pos { background: radial-gradient(circle at 35% 28%, #ffe89a, var(--gold) 75%); color: #241a02; border-color: #6e580e; }
+.hof-rank-2 .lb-pos { background: radial-gradient(circle at 35% 28%, #f2f2f2, #9aa3b2 75%); color: #1c2230; border-color: #5d6675; }
+.hof-rank-3 .lb-pos { background: radial-gradient(circle at 35% 28%, #e8a56b, #9a5a24 75%); color: #2a1503; border-color: #6e3d12; }
+.hof-rank-1 { border-color: var(--gold); background: linear-gradient(180deg, rgba(201,162,39,0.28), rgba(201,162,39,0.10)); box-shadow: 0 0 22px rgba(201,162,39,0.35); }
+.hof-rank-1 .lb-name { color: var(--gold-bright); font-family: var(--serif); letter-spacing: 0.03em; }
+.hof-mode { font-size: 0.8rem; color: var(--parchment-dim); letter-spacing: 0.06em; text-transform: uppercase; }
+.hof-actions { display: flex; justify-content: center; margin-top: 20px; }
+.hof-actions .btn-secondary { padding: 10px 22px; font-size: 0.85rem; }
+.hof-actions .btn-secondary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+#hof-note { margin-top: 16px; }
+
+/* Trimiterea scorului de pe ecranul final */
+.end-leaderboard { margin-top: 22px; padding-top: 20px; border-top: 3px double var(--line); }
+.end-lb-status { font-family: var(--serif); letter-spacing: 0.04em; color: var(--gold-bright); margin: 0; min-height: 1.2em; }
+.end-lb-form { max-width: 440px; margin: 14px auto 0; text-align: left; }
+.end-lb-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+.end-lb-row .btn-primary { padding: 12px 20px; font-size: 0.88rem; }
+.end-lb-row .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 560px) { .end-lb-row { grid-template-columns: 1fr; } }
+
 .app-footer { text-align: center; margin-top: 38px; color: rgba(203,189,151,0.75); font-size: 0.9rem; }
 .app-footer .heraldic-rule { margin-bottom: 14px; }
 [hidden] { display: none !important; }
 
 @media (max-width: 560px) {
   .app { padding: 20px 12px 32px; }
-  .panel, .mp-section { padding: 18px 14px; }
+  .panel, .mp-section, .hof-section { padding: 18px 14px; }
   .banner { padding: 10px 22px; gap: 10px; }
   .mp-join { grid-template-columns: 108px 1fr; }
   .lobby-link-row { grid-template-columns: 1fr; }
@@ -351,6 +384,82 @@ body.in-race .app { max-width: 1180px; }
   .hud-seal { width: 52px; height: 52px; }
   .ro-map .region-label { font-size: 26px; letter-spacing: 0.18em; }
 }
+/* ---------- Ediția de Crăciun (decembrie – început de ianuarie) ---------- */
+:root { --pine: #1e5c3a; --pine-bright: #2e8b57; }
+.xmas-only { display: none !important; }
+body.xmas .xmas-only { display: block !important; }
+body.xmas .xmas-lights { display: flex !important; }
+body.xmas .xmas-ribbon { display: inline-block !important; }
+
+.snow-canvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 3;
+}
+.app { z-index: 2; }
+
+/* Luminițe calde de-a lungul bannerului */
+.xmas-lights {
+  position: relative; max-width: 760px; margin: 0 auto 14px; padding-top: 10px;
+  justify-content: space-between;
+}
+.xmas-lights::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 14px;
+  background:
+    radial-gradient(ellipse 60px 14px at 30px -6px, transparent 13px, rgba(20,40,28,0.9) 13.5px, transparent 15px);
+  background-size: 60px 14px; background-repeat: repeat-x;
+}
+.xmas-lights span {
+  position: relative; width: 11px; height: 15px; flex: 0 0 auto;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  animation: xmas-twinkle 2.6s ease-in-out infinite;
+}
+.xmas-lights span::before {
+  content: ""; position: absolute; left: 50%; top: -7px; width: 3px; height: 7px;
+  transform: translateX(-50%); background: #14301f;
+}
+.xmas-lights span:nth-child(4n+1) { background: radial-gradient(circle at 38% 32%, #ffd9d9, var(--crimson-bright) 72%); box-shadow: 0 0 12px 3px rgba(255,90,90,0.55); }
+.xmas-lights span:nth-child(4n+2) { background: radial-gradient(circle at 38% 32%, #fff3c4, var(--gold-bright) 72%); box-shadow: 0 0 12px 3px rgba(255,205,80,0.55); animation-delay: 0.65s; }
+.xmas-lights span:nth-child(4n+3) { background: radial-gradient(circle at 38% 32%, #d6ffe2, var(--pine-bright) 72%); box-shadow: 0 0 12px 3px rgba(80,220,140,0.5); animation-delay: 1.3s; }
+.xmas-lights span:nth-child(4n+4) { background: radial-gradient(circle at 38% 32%, #d9ecff, #4a90d9 72%); box-shadow: 0 0 12px 3px rgba(100,170,255,0.5); animation-delay: 1.95s; }
+@keyframes xmas-twinkle { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45); } }
+
+/* Căciulița de Moș pe banner */
+.app-header { position: relative; }
+.xmas-hat {
+  position: absolute; top: 6px; right: max(0px, calc(50% - 300px));
+  width: 74px; height: auto; transform: rotate(14deg); z-index: 4;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5)); pointer-events: none;
+}
+.xmas-hat-red { fill: var(--crimson-bright); }
+.xmas-hat-fur { fill: #fdfaf2; }
+@media (max-width: 560px) { .xmas-hat { width: 54px; top: 22px; } }
+
+/* Panglica ediției */
+.xmas-ribbon {
+  margin: 14px auto 0; padding: 5px 22px;
+  font-family: var(--serif); font-style: italic; letter-spacing: 0.14em;
+  text-transform: uppercase; font-size: 0.82rem; color: #eafff1;
+  background: linear-gradient(180deg, var(--pine-bright), var(--pine));
+  border: 1px solid var(--gold); outline: 3px double rgba(201,162,39,0.5); outline-offset: 3px;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+}
+
+/* Accente discrete de pin, fără să atingem layout-ul */
+body.xmas .heraldic-rule i:nth-child(2) { background: var(--pine-bright); }
+body.xmas .section-title { color: #d9f2e2; }
+body.xmas .hof-section {
+  background: radial-gradient(600px 240px at 50% -40px, rgba(46,139,87,0.28), transparent 70%), linear-gradient(180deg, var(--board-2), var(--board));
+}
+body.xmas .mode-card:nth-child(2) { border-left-color: var(--pine-bright); }
+
+.xmas-toggle {
+  margin-top: 14px; padding: 7px 16px; cursor: pointer;
+  font-family: var(--serif); font-size: 0.82rem; letter-spacing: 0.08em;
+  color: var(--parchment-dim); background: rgba(9,13,24,0.6);
+  border: 1px solid var(--line-soft);
+}
+.xmas-toggle:hover, .xmas-toggle:focus-visible { color: var(--gold-bright); border-color: var(--gold); }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

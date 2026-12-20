@@ -7,7 +7,7 @@ function makeEl(tag = "div") {
   const el = {
     tag, hidden: false, textContent: "", value: "", className: "", dataset: {},
     disabled: false, style: {}, children: [], _listeners: {}, _classes: new Set(),
-    focus() {}, scrollIntoView() {}, select() {},
+    focus() {}, scrollIntoView() {}, select() {}, setAttribute() {},
     addEventListener(type, fn) { (this._listeners[type] ||= []).push(fn); },
     appendChild(child) { this.children.push(child); return child; },
     click() {
@@ -15,8 +15,8 @@ function makeEl(tag = "div") {
       for (const fn of this._listeners.click || []) fn({ preventDefault() {} });
     },
     querySelector(sel) {
-      if (sel === ".lb-name") return this._lbName || (this._lbName = makeEl("span"));
-      return makeEl();
+      this._qs ||= {};
+      return this._qs[sel] || (this._qs[sel] = makeEl("span"));
     },
   };
   el.classList = {
@@ -31,7 +31,7 @@ function makeEl(tag = "div") {
     set: (html) => {
       el._html = html;
       el.children = [];
-      el._lbName = null;
+      el._qs = {};
       // Butonul de răspuns are 2 span-uri; rândul de clasament are .lb-name.
       if (html.includes("answer-key")) el.children = [makeEl("span"), makeEl("span")];
     },
@@ -49,6 +49,7 @@ global.document = {
   querySelectorAll: () => [],
   addEventListener: (type, fn) => { (docListeners[type] ||= []).push(fn); },
   createElement: (tag) => makeEl(tag),
+  createTextNode: (text) => ({ textContent: String(text) }),
   body: makeEl("body"),
   execCommand() {},
 };
@@ -69,6 +70,8 @@ const {
   loadHighscore, gradeMessage, state, screens, showScreen,
   startGame, showQuestion, answer, nextQuestion,
   mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace, mpJoinRoom, renderPodium,
+  lbClampEntry, lbLoadLocal, lbSaveLocal, lbOnGameEnd,
+  xmasDefaultForDate, xmasInitialEnabled,
 } = app;
 const $ = (id) => document.getElementById(id);
 
@@ -304,6 +307,49 @@ mp.mode = "relief";
 mpReset();
 check("mpReset resetează modul la mix și selectul",
   mp.mode === "mix" && $("lobby-mode").value === "mix");
+
+/* ---------- Clasamentul cuceritorilor (local) ---------- */
+store.clear();
+check("clasament local gol la început", lbLoadLocal().length === 0);
+lbSaveLocal({ name: "Razvan", score: 900, mode: "mix", correct: 8, total: 10, ts: "2026-12-20T10:00:00Z" });
+lbSaveLocal({ name: "Maria", score: 1200, mode: "judete", correct: 9, total: 10, ts: "2026-12-20T11:00:00Z" });
+lbSaveLocal({ name: "razvan", score: 500, mode: "mix", correct: 5, total: 10, ts: "2026-12-20T12:00:00Z" });
+check("local: cel mai bun scor per nume, sortat desc",
+  lbLoadLocal().length === 2 && lbLoadLocal()[0].name === "Maria" &&
+  lbLoadLocal()[1].score === 900);
+lbSaveLocal({ name: "Razvan", score: 1500, mode: "mix", correct: 10, total: 10, ts: "2026-12-20T13:00:00Z" });
+check("local: scor mai bun înlocuiește recordul numelui",
+  lbLoadLocal()[0].name === "Razvan" && lbLoadLocal()[0].score === 1500);
+check("clamp: scor peste maximul real e tăiat, HTML respins",
+  lbClampEntry({ name: "Ion", score: 999999, mode: "mix", correct: 99, total: 99 }).score === 1500 &&
+  lbClampEntry({ name: "<b>Ion</b>", score: 1, mode: "mix", correct: 1, total: 10 }) === null);
+store.set("geoquiz-romania-local-leaderboard", "nu-e-json");
+check("clasament local corupt -> gol, fără crash", lbLoadLocal().length === 0);
+store.clear();
+
+// Fără nickname salvat, finalul de rundă cere numele inline (nu trimite nimic).
+state.score = 800; state.correctCount = 7; state.roundLength = 10; state.mode = "mix";
+lbOnGameEnd();
+check("fără nume salvat: formularul de trimitere apare",
+  $("end-lb-form").hidden === false);
+state.score = 0;
+lbOnGameEnd();
+check("scor 0: fără formular, mesaj explicativ",
+  $("end-lb-form").hidden === true && $("end-lb-status").textContent.includes("Fără puncte"));
+
+/* ---------- Ediția de Crăciun ---------- */
+check("Crăciun pornit automat în decembrie și până pe 6 ianuarie",
+  xmasDefaultForDate(new Date(2026, 11, 1)) === true &&
+  xmasDefaultForDate(new Date(2026, 11, 25)) === true &&
+  xmasDefaultForDate(new Date(2027, 0, 6)) === true &&
+  xmasDefaultForDate(new Date(2027, 0, 7)) === false &&
+  xmasDefaultForDate(new Date(2026, 10, 30)) === false &&
+  xmasDefaultForDate(new Date(2026, 6, 15)) === false);
+store.set("geoquiz-romania-xmas", "off");
+check("alegerea salvată bate sezonul (off)", xmasInitialEnabled() === false);
+store.set("geoquiz-romania-xmas", "on");
+check("alegerea salvată bate sezonul (on)", xmasInitialEnabled() === true);
+store.clear();
 
 console.log(failures === 0 ? "\nToate testele funcționale au trecut 🏁" : `\n${failures} teste au picat`);
 process.exit(failures === 0 ? 0 : 1);
