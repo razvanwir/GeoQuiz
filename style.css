@@ -104,35 +104,27 @@ body::before {
 .map-board svg { display: block; width: 100%; height: auto; }
 .map-board figcaption { text-align: center; font-family: var(--serif); font-style: italic; color: var(--parchment-dim); padding: 8px 0 6px; letter-spacing: 0.04em; }
 
-.region { stroke: rgba(12,17,32,0.85); stroke-width: 2.5; }
-.r-maramures { fill: rgba(201,162,39,0.30); }
-.r-bucovina { fill: rgba(163,22,33,0.34); }
-.r-moldova { fill: rgba(193,39,45,0.24); }
-.r-dobrogea { fill: rgba(36,86,166,0.38); }
-.r-muntenia { fill: rgba(201,162,39,0.20); }
-.r-oltenia { fill: rgba(163,22,33,0.22); }
-.r-banat { fill: rgba(36,86,166,0.26); }
-.r-crisana { fill: rgba(230,195,74,0.16); }
-.r-transilvania { fill: rgba(232,220,192,0.14); }
-
-.map-outline { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 7px rgba(201,162,39,0.45)); }
-.map-arc { fill: none; stroke: rgba(232,220,192,0.4); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 9; }
-.map-river { fill: none; stroke: rgba(110,168,255,0.75); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 10 7; animation: river-flow 7s linear infinite; }
-@keyframes river-flow { to { stroke-dashoffset: -170; } }
-.conquest-path { fill: none; stroke: rgba(230,195,74,0.65); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 0.5 9; }
-
-.region-labels text {
-  font-family: var(--serif); font-size: 17px; font-weight: 700; letter-spacing: 0.22em;
-  fill: rgba(243,236,217,0.78); text-anchor: middle;
-  paint-order: stroke; stroke: rgba(12,17,32,0.65); stroke-width: 3;
+/* Real county map (inlined SVG from actual border coordinates) */
+.ro-map {
+  filter: drop-shadow(0 10px 22px rgba(0,0,0,0.55)) drop-shadow(0 0 14px rgba(201,162,39,0.14));
 }
-.castles use { fill: var(--parchment); stroke: rgba(12,17,32,0.8); stroke-width: 0.8; }
-.castles .castle-door { fill: var(--ink); stroke: none; }
-.castles .castle-flag { fill: var(--crimson-bright); stroke: none; }
-.castle-names text {
-  font-family: var(--serif); font-size: 15px; font-style: italic;
-  fill: rgba(243,236,217,0.85); text-anchor: middle;
-  paint-order: stroke; stroke: rgba(12,17,32,0.7); stroke-width: 3;
+.ro-map path {
+  stroke-linejoin: round;
+  transition: fill-opacity 0.15s ease, stroke-opacity 0.15s ease;
+  cursor: pointer;
+}
+.ro-map path:hover {
+  fill-opacity: 0.95;
+  stroke: var(--gold-bright);
+  stroke-opacity: 0.95;
+  stroke-width: 1.6;
+}
+.ro-map .region-label {
+  font-family: var(--serif); font-size: 21px; font-weight: 700;
+  letter-spacing: 0.24em; fill: var(--gold-bright);
+  text-anchor: middle; pointer-events: none;
+  paint-order: stroke; stroke: rgba(10,14,28,0.85); stroke-width: 4.5;
+  stroke-linejoin: round;
 }
 
 .campaign-column { padding-top: 2px; }
@@ -357,10 +349,9 @@ body.in-race .app { max-width: 1180px; }
   .lobby-link-row { grid-template-columns: 1fr; }
   .hud-item { min-width: 60px; }
   .hud-seal { width: 52px; height: 52px; }
-  .region-labels text { font-size: 20px; }
+  .ro-map .region-label { font-size: 26px; letter-spacing: 0.18em; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  .map-river { animation: none; }
 }
