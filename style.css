@@ -15,6 +15,9 @@
   --accent: #e8930c;
   --accent-dark: #b96f04;
   --accent-soft: #fdf0da;
+  --ro-blue: #2456a6;
+  --ro-yellow: #e9b10c;
+  --ro-red: #a91e22;
   --good: #1d7a4f;
   --good-soft: #e2f3e9;
   --bad: #c0392b;
@@ -70,23 +73,40 @@ body {
   font-feature-settings: "kern" 1, "liga" 1;
   text-rendering: optimizeLegibility;
 }
+.logo-lockup {
+  display: flex; align-items: center; justify-content: center;
+  gap: clamp(12px, 2.4vw, 22px);
+}
+/* Scut tricolor simplificat: albastru-galben-roșu, arc carpatic, coroană */
+.logo-shield {
+  flex: 0 0 auto; height: clamp(3.4rem, 11vw, 5.6rem); width: auto;
+  filter: drop-shadow(0 3px 5px rgba(22, 35, 63, 0.22));
+}
+.shield-blue { fill: var(--ro-blue); }
+.shield-yellow { fill: var(--ro-yellow); }
+.shield-red { fill: var(--ro-red); }
+.shield-ridge {
+  fill: none; stroke: #fff8ea; stroke-width: 3.4;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.shield-outline { fill: none; stroke: var(--ink); stroke-width: 2.6; }
+.shield-crown { fill: var(--accent); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.shield-crown-dot { fill: var(--accent); stroke: var(--ink); stroke-width: 1.2; }
 .logo-main { font-weight: 900; letter-spacing: -0.024em; color: var(--ink); }
 .brand h1 .title-word {
   position: relative; display: inline-block;
-  color: var(--accent-dark); font-style: italic; font-weight: 700;
+  color: var(--ro-red); font-style: italic; font-weight: 700;
   letter-spacing: -0.012em;
 }
-.logo-rule {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: min(430px, 76%); margin-top: 9px;
+/* Bandă cusută: romburi geometrice ca pe ie, în culorile tricolorului */
+.logo-stitch {
+  width: min(448px, 82%); height: 16px; margin-top: 10px;
 }
-.logo-rule::before, .logo-rule::after {
-  content: ""; flex: 1; height: 1.5px; background: var(--line);
-}
-.logo-diamond {
-  flex: 0 0 auto; width: 8px; height: 8px;
-  background: var(--accent); transform: rotate(45deg);
-}
+.stitch-diamond { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; }
+.stitch-inner { fill: none; stroke-width: 1.7; stroke-linejoin: round; }
+.stitch-inner--red { stroke: var(--ro-red); }
+.stitch-inner--blue { stroke: var(--ro-blue); }
+.stitch-dot { fill: var(--accent); }
 .santa-hat {
   position: absolute; width: 0.94em; height: auto;
   top: -0.4em; right: -0.2em;
@@ -515,6 +535,9 @@ body.xmas .xmas-ribbon { display: inline-block !important; }
 @media (max-width: 640px) {
   .xmas-lights span:nth-child(even) { display: none; }
   .santa-hat { width: 0.86em; top: -0.36em; right: -0.16em; }
+  .brand h1.logo { font-size: clamp(1.85rem, 8.4vw, 2.7rem); }
+  .logo-shield { height: 3.3rem; }
+  .logo-lockup { gap: 10px; }
   .brand-eyebrow { font-size: 0.62rem; letter-spacing: 0.24em; gap: 10px; }
   .brand-eyebrow::before, .brand-eyebrow::after { width: 26px; }
 }
@@ -574,6 +597,9 @@ html[data-theme="dark"] {
   --accent: #f0a832;
   --accent-dark: #f5bc5c;
   --accent-soft: #2b2413;
+  --ro-blue: #3d74c9;
+  --ro-yellow: #f2c230;
+  --ro-red: #e8736a;
   --good: #4cc38a;
   --good-soft: #123528;
   --bad: #ff7a6e;
