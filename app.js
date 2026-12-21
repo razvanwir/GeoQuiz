@@ -438,7 +438,7 @@ function renderHighscore() {
   for (const id of ["highscore-start", "highscore-end"]) {
     const el = $(id);
     if (record) {
-      el.textContent = `Recordul tău local (pe acest dispozitiv): ${record.score} puncte`;
+      el.textContent = `Record local: ${record.score} puncte`;
       el.hidden = false;
     } else {
       el.hidden = true;

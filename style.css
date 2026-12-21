@@ -1,6 +1,6 @@
 /* GeoQuiz România — curat modern, ca un joc de societate prietenos.
    Fundal cald deschis, text bleumarin, un singur accent (chihlimbar),
-   carduri albe rotunjite consistent. Tipografie: Playfair Display (serif elegant, diacritice românești corecte)
+   carduri albe rotunjite consistent. Tipografie: Lora (serif elegant, diacritice românești corecte)
    doar pentru titlu și headings, sans curat pentru restul — ierarhie
    clară, majuscule doar la etichetele mici. Harta e eroul: culori
    de regiune atenuate, dintr-o singură familie, umbră moale.
@@ -34,7 +34,7 @@
   --map-stroke: rgba(255, 255, 255, 0.9);
   --map-label-halo: rgba(255, 255, 255, 0.65);
   --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --display: "Lora", Georgia, "Times New Roman", serif;
 }
 
 * { box-sizing: border-box; }
@@ -168,6 +168,21 @@ body {
   stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
 }
 .capital-marker { fill: var(--accent); stroke: #ffffff; stroke-width: 2; pointer-events: none; }
+/* Reședințe de județ: punct + etichetă, coordonate reale proiectate pe hartă */
+.ro-map .city-dot {
+  fill: #ffffff; stroke: var(--ink); stroke-width: 1.6;
+}
+.ro-map .city-major .city-dot { stroke-width: 1.8; }
+.ro-map .city-capital .city-dot { fill: var(--accent); stroke-width: 2; }
+.ro-map .city-label {
+  font-family: var(--sans); font-size: 12px; font-weight: 700; fill: var(--ink);
+  paint-order: stroke; stroke: var(--map-label-halo); stroke-width: 3.2;
+  stroke-linejoin: round; pointer-events: none;
+}
+.ro-map .city-major .city-label { font-size: 14px; font-weight: 800; }
+.ro-map .city-capital .city-label { font-size: 15px; font-weight: 800; }
+html[data-theme="dark"] .ro-map .city-dot { fill: #0b1220; stroke: #eef2fa; }
+html[data-theme="dark"] .ro-map .city-capital .city-dot { fill: var(--accent); }
 .ro-map .region-label {
   font-family: var(--display); font-weight: 700; fill: var(--ink);
   text-anchor: middle; pointer-events: none;
@@ -242,7 +257,7 @@ body {
 .mode-desc { color: var(--ink-soft); font-size: 0.9rem; line-height: 1.4; }
 .mode-arrow { font-size: 1.6rem; font-weight: 700; color: #c3cede; line-height: 1; }
 .mode-card:hover .mode-arrow { color: var(--accent); }
-.highscore { margin: 18px 0 0; text-align: center; font-family: var(--display); font-style: italic; font-weight: 700; font-size: 1.05rem; color: var(--accent-dark); }
+.highscore { margin: 18px 0 0; text-align: center; font-family: var(--display); font-style: italic; font-weight: 700; font-size: 1.05rem; color: var(--accent-dark); text-wrap: balance; white-space: nowrap; }
 .hint { color: var(--muted); font-size: 0.9rem; text-align: center; line-height: 1.5; }
 kbd {
   font-family: inherit; font-weight: 700; background: var(--track);
@@ -284,7 +299,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .mp-actions { display: grid; gap: 14px; margin-top: 18px; }
 .mp-join { display: grid; grid-template-columns: 130px 1fr; gap: 12px; }
 .mp-code-input { text-align: center; font-size: 1.15rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; }
-.mp-actions > .btn-primary, .mp-join .btn-secondary { min-height: 52px; height: 100%; }
+.mp-actions > .btn-primary, .mp-join .btn-secondary {
+  min-height: 52px; height: 100%; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.mp-join .mp-input { min-height: 52px; }
 .mp-join { align-items: stretch; }
 .mp-error {
   margin: 16px 0 0; padding: 12px 16px; border-radius: 13px;
@@ -492,6 +511,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ro-map .label-md { font-size: 21px; }
   .ro-map .label-sm { font-size: 19px; }
   .ro-map .label-xs { font-size: 17px; }
+  /* Pe mobil rămân etichetele orașelor mari; punctele mici rămân toate */
+  .ro-map .city-label { display: none; }
+  .ro-map .city-major .city-label, .ro-map .city-capital .city-label { display: block; font-size: 17px; }
   .difficulty-btn small { font-size: 0.68rem; }
 }
 
@@ -567,6 +589,7 @@ body.xmas .xmas-ribbon { display: inline-block !important; }
 .feedback-map { max-width: 340px; margin: 0 auto 16px; }
 .feedback-map .ro-map { width: 100%; height: auto; display: block; }
 .feedback-map .region-label { display: none; }
+.feedback-map .city-label { display: none; }
 
 /* ---------- Comutatoare header: temă + Crăciun ---------- */
 .header-controls {
@@ -650,7 +673,7 @@ html[data-theme="dark"] .lb-track { background: #26355a; }
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   gap: clamp(10px, 2vw, 18px);
-  padding: clamp(10px, 2vw, 16px) clamp(30px, 6vw, 54px);
+  padding: clamp(18px, 3vw, 24px) clamp(30px, 6vw, 54px) clamp(10px, 2vw, 16px);
   background: linear-gradient(180deg, #7d1019, #a31621 45%, #7d1019);
   border: 1px solid #c9a227;
   outline: 3px double rgba(201, 162, 39, 0.55); outline-offset: 4px;
@@ -660,13 +683,13 @@ html[data-theme="dark"] .lb-track { background: #26355a; }
 .banner-star { color: #e6c34a; font-size: 1.1rem; }
 .brand h1.logo {
   font-family: var(--display);
-  font-size: clamp(1.55rem, 6vw, 2.7rem); font-weight: 800;
+  font-size: clamp(1.55rem, 6vw, 2.7rem); font-weight: 700;
   letter-spacing: 0.14em; text-transform: uppercase;
   color: #f3ecd9; text-shadow: 0 2px 0 rgba(0,0,0,0.45);
 }
-.brand h1.logo .logo-main { color: #f3ecd9; font-weight: 800; letter-spacing: 0.14em; }
+.brand h1.logo .logo-main { color: #f3ecd9; font-weight: 700; letter-spacing: 0.14em; }
 .brand h1.logo .title-word {
-  color: #e6c34a; font-style: normal; font-weight: 800; letter-spacing: 0.14em;
+  color: #e6c34a; font-style: normal; font-weight: 700; letter-spacing: 0.14em;
 }
 /* Tricolor sub banner, ca în v1 (albastru-galben-roșu) */
 .brand .xmas-ribbon { margin-top: 10px; }
@@ -675,4 +698,5 @@ html[data-theme="dark"] .lb-track { background: #26355a; }
 .heraldic-rule i:nth-child(1) { background: #2456a6; }
 .heraldic-rule i:nth-child(2) { background: #e6c34a; }
 .heraldic-rule i:nth-child(3) { background: #c1272d; }
-.banner .santa-hat { width: 0.72em; top: -0.22em; right: -0.12em; }
+.banner .santa-hat { width: 0.6em; top: -0.34em; right: -0.44em; transform: rotate(18deg); }
+.brand h1.logo .title-word { padding-right: 0.22em; }

@@ -7,7 +7,8 @@
 **Joacă online:** https://razvanwir-geoquiz.netlify.app/
 
 Joc de geografie pentru bacalaureat, ca un joc de societate de cucerire:
-harta României împărțită în regiuni istorice, castele, sigilii și campanii —
+harta României împărțită în regiuni istorice, cu reședințele de județ
+marcate pe hartă (punct + etichetă, coordonate reale) —
 județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
 10 întrebări, contra cronometru.
 
