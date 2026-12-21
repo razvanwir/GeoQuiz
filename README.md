@@ -52,12 +52,12 @@ Poți juca în timp real cu prietenii, fără cont și fără server propriu
    perfect de filmat pentru un clip.
 5. La final: podium cu câștigătorul și buton de **Revanșă** în aceeași cameră.
    Fiecare jucător își trimite automat propriul scor în clasamentul
-   multiplayer (tabul „Cursa pentru coroană" din Hall of Fame).
+   multiplayer (tabul „Cursa pentru coroană" din galeria cuceritorilor).
 
 Dacă un jucător se deconectează, e marcat „deconectat" și cursa continuă.
 Multiplayerul are nevoie de internet; single-player merge și offline.
 
-## Clasamentul cuceritorilor (Hall of Fame)
+## Clasamentul cuceritorilor
 
 Pe ecranul de start e clasamentul global, cu două taburi separate:
 **Campanii solo** și **Cursa pentru coroană** (multiplayer), fiecare cu

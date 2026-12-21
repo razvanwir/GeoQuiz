@@ -72,7 +72,7 @@ const {
   mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace, mpJoinRoom, renderPodium,
   lbClampEntry, lbLoadLocal, lbSaveLocal, lbOnGameEnd, lbCategory, lbOnMultiplayerEnd, lbSetTab, lbRender,
   DIFFICULTIES, difficultyConfig, normalizeDifficulty, lbModeFor,
-  COUNTY_REGION, countyDistractors, useLifeline, setDifficulty,
+  COUNTY_REGION, countyDistractors, useLifeline, setDifficulty, quitGame,
   xmasDefaultForDate, xmasInitialEnabled,
 } = app;
 const $ = (id) => document.getElementById(id);
@@ -459,6 +459,24 @@ answer("răspuns greșit sigur", null);
 check("greșeala intră în cronica campaniei și în teritorii",
   state.review.length === 1 && state.results[0] === false &&
   state.review[0].correct === state.questions[0].correct);
+/* Text intro corect gramatical pe fiecare dificultate */
+setDifficulty("usor");
+check("intro ușor: «2 ajutoare», nu «ajutore»",
+  $("intro-line").textContent.includes("2 ajutoare") &&
+  !$("intro-line").textContent.includes("ajutore"));
+setDifficulty("greu");
+check("intro greu: fără ajutor, formulare curată",
+  $("intro-line").textContent.includes("nu ai ajutor 50/50") &&
+  $("intro-line").textContent.includes("nivel greu"));
+
+/* Abandon solo: întoarcere la start, cronometru oprit */
+state.multiplayer = false;
+startGame("mix", 7, "mediu");
+check("butonul de abandon e vizibil la solo", $("btn-quit-game").hidden === false);
+quitGame();
+check("abandon: ecran start, cronometru oprit",
+  !screens.start.hidden && screens.game.hidden && state.timerId === null);
+
 setDifficulty("mediu");
 check("setDifficulty salvează alegerea", store.get("geoquiz-romania-difficulty") === "mediu");
 store.clear();

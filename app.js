@@ -467,6 +467,7 @@ function startGame(mode, seed = null, difficulty = state.difficulty) {
   state.bestStreak = 0;
   showScreen("game");
   $("leaderboard-panel").hidden = !state.multiplayer;
+  $("btn-quit-game").hidden = state.multiplayer;
   document.body.classList.toggle("in-race", state.multiplayer);
   showQuestion();
   if (state.multiplayer) mpSendProgress(false);
@@ -651,8 +652,19 @@ function nextQuestion() {
   }
 }
 
+/* Abandon solo: oprim cronometrul și ne întoarcem la start, fără scor
+   trimis în clasament. În multiplayer butonul e ascuns (cursa continuă). */
+function quitGame() {
+  if (state.multiplayer) return;
+  stopTimer();
+  state.answered = true;
+  renderHighscore();
+  showScreen("start");
+  lbRefresh().catch(() => {});
+}
+
 function gradeMessage(correct, total = ROUND_LENGTH) {
-  if (total > 0 && correct === total) return `${total}/${total}, șefu'! România e a ta, coroana ți se cuvine.`;
+  if (total > 0 && correct === total) return `${total}/${total}! România e a ta, coroana ți se cuvine.`;
   const ratio = total > 0 ? correct / total : 0;
   if (ratio >= 0.8) return "Foarte tare! Cu ritmul ăsta, geografia e ca și luată.";
   if (ratio >= 0.6) return "Binișor! Mai exersezi puțin și ești pe val.";
@@ -722,9 +734,9 @@ function renderDifficulty() {
   const intro = $("intro-line");
   if (intro) {
     intro.textContent =
-      `10 întrebări, ${cfg.time} secunde fiecare, dificultate ${cfg.label.toLowerCase()}. ` +
-      `Răspuns rapid = puncte bonus` +
-      (cfg.lifelines ? `, ai ${cfg.lifelines} ajutor${cfg.lifelines === 1 ? "" : "e"} 50/50.` : ", fără ajutor 50/50.") +
+      `10 întrebări, câte ${cfg.time} secunde de întrebare, nivel ${cfg.label.toLowerCase()}. ` +
+      `Răspunsul rapid aduce puncte bonus; ` +
+      (cfg.lifelines ? `ai ${cfg.lifelines} ${cfg.lifelines === 1 ? "ajutor" : "ajutoare"} 50/50.` : "nu ai ajutor 50/50.") +
       ` Cucerește runda și bate-ți recordul.`;
   }
 }
@@ -743,6 +755,7 @@ try {
 renderDifficulty();
 
 $("btn-lifeline").addEventListener("click", useLifeline);
+$("btn-quit-game").addEventListener("click", quitGame);
 
 $("btn-next").addEventListener("click", nextQuestion);
 $("btn-again").addEventListener("click", () => { state.multiplayer = false; startGame(state.mode); });
@@ -780,7 +793,7 @@ if (typeof module !== "undefined" && module.exports) {
   COUNTY_REGION, countyDistractors, useLifeline, setDifficulty,
   COUNTIES, RELIEF_QUESTIONS, CITY_QUESTIONS,
   loadHighscore, gradeMessage, state, screens, showScreen,
-  startGame, showQuestion, answer, nextQuestion, endGame,
+  startGame, showQuestion, answer, nextQuestion, endGame, quitGame,
 };
 }
 
@@ -1427,7 +1440,7 @@ async function lbPostGlobal(entry) {
   };
 }
 
-/* ----- Randare Hall of Fame ----- */
+/* ----- Randare galerie a cuceritorilor ----- */
 
 const LB_CROWN_SVG =
   '<svg class="hof-crown" viewBox="0 0 64 44" aria-hidden="true">' +
