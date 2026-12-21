@@ -316,6 +316,7 @@ body.in-race .app { max-width: 1180px; }
 .end-record { font-family: var(--serif); color: var(--gold-bright); letter-spacing: 0.05em; }
 .end-actions { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 24px; }
 .podium-list { text-align: left; margin-bottom: 6px; }
+#podium-lb-status { margin-top: 14px; }
 
 .lobby-code-label { margin: 18px 0 6px; font-family: var(--serif); letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.8rem; color: var(--parchment-dim); }
 .lobby-code {
@@ -356,6 +357,12 @@ body.in-race .app { max-width: 1180px; }
 .hof-rank-1 { border-color: var(--gold); background: linear-gradient(180deg, rgba(201,162,39,0.28), rgba(201,162,39,0.10)); box-shadow: 0 0 22px rgba(201,162,39,0.35); }
 .hof-rank-1 .lb-name { color: var(--gold-bright); font-family: var(--serif); letter-spacing: 0.03em; }
 .hof-mode { font-size: 0.8rem; color: var(--parchment-dim); letter-spacing: 0.06em; text-transform: uppercase; }
+/* Taburi solo / multiplayer: plăci heraldice, fără rotunjiri generice */
+.hof-tabs { display: flex; justify-content: center; gap: 0; max-width: 640px; margin: 0 auto 18px; border: 1px solid var(--line); outline: 1px solid rgba(0,0,0,0.6); box-shadow: inset 0 0 0 3px rgba(12,17,32,0.55); }
+.hof-tab { flex: 1; padding: 11px 10px; background: rgba(9,13,24,0.5); border: 0; color: var(--parchment-dim); font-family: var(--serif); font-size: 0.92rem; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.hof-tab + .hof-tab { border-left: 1px solid var(--line-soft); }
+.hof-tab:hover { color: var(--parchment); }
+.hof-tab-active { background: rgba(201,162,39,0.16); color: var(--gold-bright); box-shadow: inset 0 -3px 0 var(--gold); }
 .hof-actions { display: flex; justify-content: center; margin-top: 20px; }
 .hof-actions .btn-secondary { padding: 10px 22px; font-size: 0.85rem; }
 .hof-actions .btn-secondary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }

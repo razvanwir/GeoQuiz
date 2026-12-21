@@ -1,6 +1,6 @@
 // Teste pentru funcția de clasament global (fără Netlify: store fals).
 // Rulează: node test-leaderboard.mjs
-import { createHandler, validateEntry, sortEntries } from "./netlify/functions/leaderboard.mjs";
+import { createHandler, validateEntry, sortEntries, entryCategory } from "./netlify/functions/leaderboard.mjs";
 
 let failures = 0;
 function check(name, cond) {
@@ -34,7 +34,10 @@ for (const [label, bad] of [
   ["nume prea lung", { name: "x".repeat(21), score: 1, mode: "mix", correct: 1, total: 10 }],
   ["HTML în nume", { name: "<b>Raz</b>", score: 1, mode: "mix", correct: 1, total: 10 }],
   ["scor negativ", { name: "Razvan", score: -1, mode: "mix", correct: 1, total: 10 }],
-  ["scor peste limită", { name: "Razvan", score: 20001, mode: "mix", correct: 1, total: 10 }],
+  ["scor peste maximul real", { name: "Razvan", score: 20000, mode: "mix", correct: 10, total: 10 }],
+  ["scor fără răspunsuri corecte", { name: "Razvan", score: 1500, mode: "mix", correct: 0, total: 10 }],
+  ["scor sub minimul pentru correct", { name: "Razvan", score: 500, mode: "mix", correct: 10, total: 10 }],
+  ["scor peste maximul pentru correct", { name: "Razvan", score: 151, mode: "mix", correct: 1, total: 10 }],
   ["scor neîntreg", { name: "Razvan", score: 10.5, mode: "mix", correct: 1, total: 10 }],
   ["mod necunoscut", { name: "Razvan", score: 1, mode: "hack", correct: 1, total: 10 }],
   ["correct > total", { name: "Razvan", score: 1, mode: "mix", correct: 11, total: 10 }],
@@ -51,6 +54,14 @@ check("sortare: scor desc, apoi corecte desc, apoi mai vechi întâi",
     { name: "C", score: 200, correct: 1, ts: "2026-01-03" },
     { name: "D", score: 100, correct: 9, ts: "2026-01-04" },
   ]).map((e) => e.name).join("") === "CDAB");
+
+check("mod multiplayer valid (mp-<campanie>), categorie separată",
+  validateEntry({ name: "Razvan", score: 1200, mode: "mp-mix", correct: 9, total: 10 }).entry.mode === "mp-mix" &&
+  entryCategory("mp-mix") === "multiplayer" && entryCategory("mix") === "solo");
+check("respinge: mod mp necunoscut",
+  Boolean(validateEntry({ name: "Razvan", score: 100, mode: "mp-hack", correct: 1, total: 10 }).error));
+check("respinge: scor MP peste maximul pentru correct",
+  Boolean(validateEntry({ name: "Razvan", score: 151, mode: "mp-mix", correct: 1, total: 10 }).error));
 
 /* ---------- Handler ---------- */
 const storage = fakeStorage();
@@ -79,16 +90,42 @@ check("intrare invalidă -> 400 cu mesaj", res.status === 400 && Boolean((await 
 res = await handler(new Request("http://localhost/api/leaderboard", { method: "DELETE" }));
 check("metodă nepermisă -> 405", res.status === 405);
 
-/* Plafonul de 100 stocate / 50 returnate */
+/* Multiplayer: rank separat de solo, intrările coexistă */
+res = await post(handler, { name: "Gerr", score: 800, mode: "mp-mix", correct: 7, total: 10 });
+body = await res.json();
+check("POST multiplayer -> locul 1 în categoria MP, deși solo are scoruri mai mari",
+  res.status === 201 && body.rank === 1 &&
+  body.entries.some((e) => e.name === "Gerr" && e.mode === "mp-mix") &&
+  body.entries.some((e) => e.name === "Maria" && e.mode === "mix"));
+res = await post(handler, { name: "Razvan", score: 1300, mode: "mp-judete", correct: 10, total: 10 });
+body = await res.json();
+check("al doilea scor MP mai mare ia locul 1 MP",
+  body.rank === 1 && body.entries.filter((e) => e.mode.startsWith("mp-")).length === 2);
+
+/* Plafonul de 100 stocate / 50 returnate, per categorie */
 const many = fakeStorage(Array.from({ length: 100 }, (_, i) => ({
-  name: `Jucător ${i}`, score: 20000 - i, mode: "mix", correct: 10, total: 10,
+  name: `Jucător ${i}`, score: 1500 - i, mode: "mix", correct: 10, total: 10,
   ts: "2026-01-01T00:00:00.000Z",
 })));
 const handlerMany = createHandler(async () => many);
-res = await post(handlerMany, { name: "Nou", score: 1, mode: "mix", correct: 1, total: 10 });
+res = await post(handlerMany, { name: "Nou", score: 100, mode: "mix", correct: 1, total: 10 });
 body = await res.json();
-check("se păstrează top 100, se returnează top 50, rank real raportat",
+check("se păstrează top 100 solo, se returnează top 50 solo, rank real raportat",
   many.data.length === 100 && body.entries.length === 50 && body.rank === 101);
+
+/* 100 solo nu împing afară multiplayerul (plafon per categorie) */
+const mixed = fakeStorage([
+  ...Array.from({ length: 100 }, (_, i) => ({
+    name: `Solo ${i}`, score: 1500 - i, mode: "mix", correct: 10, total: 10,
+    ts: "2026-01-01T00:00:00.000Z",
+  })),
+  { name: "Gerr", score: 800, mode: "mp-mix", correct: 7, total: 10, ts: "2026-01-01T00:00:00.000Z" },
+]);
+res = await get(createHandler(async () => mixed));
+body = await res.json();
+check("GET returnează top 50 solo + intrările MP, separat",
+  body.entries.filter((e) => !e.mode.startsWith("mp-")).length === 50 &&
+  body.entries.some((e) => e.name === "Gerr" && e.mode === "mp-mix"));
 
 /* Date corupte în blob nu crapă funcția */
 const corrupt = fakeStorage([{ name: "<x>", score: "mult" }, null, 42]);

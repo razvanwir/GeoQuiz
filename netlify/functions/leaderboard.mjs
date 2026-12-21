@@ -1,13 +1,16 @@
 // GeoQuiz România — clasament global (Netlify Function + Netlify Blobs).
 //
 // Rute:
-//   GET  /api/leaderboard   -> { entries: [...] }            (top 50)
-//   POST /api/leaderboard   -> { rank, entry, entries }      (top 50)
+//   GET  /api/leaderboard   -> { entries: [...] }  (top 50 solo + top 50 multiplayer)
+//   POST /api/leaderboard   -> { rank, entry, entries }
 //        body JSON: { name, score, mode, correct, total }
+//        mode: judete|relief|orase|mix|quiz (solo) sau mp-<mod> (multiplayer);
+//        rank e locul în categoria lui (solo / multiplayer), nu global.
 //   (aceeași funcție răspunde și la /.netlify/functions/leaderboard)
 //
 // Stocare: un singur blob JSON ("entries") în store-ul
-// "geoquiz-leaderboard", păstrat la top 100. Citire-modificare-scriere
+// "geoquiz-leaderboard", păstrat la top 100 per categorie (solo/multiplayer),
+// ca o categorie să n-o împingă afară pe cealaltă. Citire-modificare-scriere
 // fără tranzacții: la traficul unui joc de bac, o coliziune rară între
 // două trimiteri simultane e acceptabilă (cel mult se pierde o intrare).
 //
@@ -23,7 +26,22 @@ const BLOB_KEY = "entries";
 const MAX_STORED = 100;
 const MAX_RETURNED = 50;
 const MAX_BODY_BYTES = 2048;
-const MODES = new Set(["judete", "relief", "orase", "mix"]);
+const BASE_MODES = ["judete", "relief", "orase", "mix", "quiz"];
+const MODES = new Set([...BASE_MODES, ...BASE_MODES.map((m) => `mp-${m}`)]);
+
+export function entryCategory(mode) {
+  return typeof mode === "string" && mode.startsWith("mp-") ? "multiplayer" : "solo";
+}
+
+/* Plafon per categorie: top MAX_STORED solo + top MAX_STORED multiplayer. */
+function capEntries(entries, perCategory) {
+  const counts = { solo: 0, multiplayer: 0 };
+  return sortEntries(entries).filter((entry) => {
+    const category = entryCategory(entry.mode);
+    counts[category]++;
+    return counts[category] <= perCategory;
+  });
+}
 
 function jsonResponse(status, payload) {
   return new Response(JSON.stringify(payload), {
@@ -53,11 +71,6 @@ export function validateEntry(raw) {
     return { error: "Numele conține caractere nepermise." };
   }
 
-  // Scor: întreg 0–20000 (frontend-ul îl limitează oricum la max. real).
-  if (!Number.isInteger(raw.score) || raw.score < 0 || raw.score > 20000) {
-    return { error: "Scorul trebuie să fie un întreg între 0 și 20000." };
-  }
-
   if (!MODES.has(raw.mode)) return { error: "Mod de joc necunoscut." };
 
   if (
@@ -69,6 +82,17 @@ export function validateEntry(raw) {
     raw.correct > raw.total
   ) {
     return { error: "Numărul de răspunsuri corecte e invalid." };
+  }
+
+  // Scor: în joc, fiecare răspuns corect valorează 100 + bonus de timp
+  // 0–50, deci scorul real e între correct*100 și correct*150
+  // (max. 1500 la 10/10). Orice altceva nu poate veni dintr-o rundă reală.
+  if (
+    !Number.isInteger(raw.score) ||
+    raw.score < raw.correct * 100 ||
+    raw.score > raw.correct * 150
+  ) {
+    return { error: "Scorul nu corespunde răspunsurilor corecte." };
   }
 
   return {
@@ -105,7 +129,7 @@ function sanitizeStored(raw) {
       });
     }
   }
-  return sortEntries(clean).slice(0, MAX_STORED);
+  return capEntries(clean, MAX_STORED);
 }
 
 /* ---------- Acces la stocare ---------- */
@@ -190,7 +214,7 @@ export function createHandler(getStorage = blobsStore) {
       const entries = sanitizeStored(await storage.read());
 
       if (request.method === "GET") {
-        return jsonResponse(200, { entries: entries.slice(0, MAX_RETURNED) });
+        return jsonResponse(200, { entries: capEntries(entries, MAX_RETURNED) });
       }
 
       const text = await request.text();
@@ -208,15 +232,18 @@ export function createHandler(getStorage = blobsStore) {
       if (error) return jsonResponse(400, { error });
 
       const stamped = { ...entry, ts: new Date().toISOString() };
-      const ranked = sortEntries([...entries, stamped]);
-      const rank = ranked.indexOf(stamped) + 1;
-      const kept = ranked.slice(0, MAX_STORED);
+      const category = entryCategory(stamped.mode);
+      const rankedInCategory = sortEntries(
+        [...entries, stamped].filter((e) => entryCategory(e.mode) === category),
+      );
+      const rank = rankedInCategory.indexOf(stamped) + 1;
+      const kept = capEntries([...entries, stamped], MAX_STORED);
       await storage.write(kept);
 
       return jsonResponse(201, {
         rank,
         entry: stamped,
-        entries: kept.slice(0, MAX_RETURNED),
+        entries: capEntries(kept, MAX_RETURNED),
       });
     } catch (err) {
       console.error("leaderboard:", err);

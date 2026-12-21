@@ -535,6 +535,7 @@ function endGame() {
   if (state.multiplayer) {
     mpSendProgress(true);
     showPodium();
+    lbOnMultiplayerEnd();
     return;
   }
   showScreen("end");
@@ -600,7 +601,16 @@ if (typeof module !== "undefined" && module.exports) {
 
 const MP_PREFIX = "geoquiz-ro-";
 const NICK_KEY = "geoquiz-romania-nickname";
-const MODE_LABELS = { judete: "Județe & reședințe", relief: "Relief & râuri", orase: "Orașe", mix: "Mix total" };
+const MODE_LABELS = { judete: "Județe & reședințe", relief: "Relief & râuri", orase: "Orașe", mix: "Mix total", quiz: "Quiz" };
+// În clasament, cursele multiplayer au mod distinct (mp-<campanie>), ca să
+// stea separat de rundele solo. MODE_LABELS rămâne doar pentru modurile de joc.
+const LB_MODE_LABELS = {
+  ...MODE_LABELS,
+  ...Object.fromEntries(Object.entries(MODE_LABELS).map(([mode, label]) => [`mp-${mode}`, `Multiplayer · ${label}`])),
+};
+function lbCategory(mode) {
+  return typeof mode === "string" && mode.startsWith("mp-") ? "multiplayer" : "solo";
+}
 
 const mp = {
   peer: null,
@@ -615,6 +625,7 @@ const mp = {
   racing: false,
   seed: null,         // seedul cursei curente (pentru cine intră târziu)
   hostLeft: false,
+  lbSubmitted: false, // scorul cursei curente a fost deja trimis în clasamentul MP
 };
 
 function mpError(message) {
@@ -701,7 +712,7 @@ function mpPeerAvailable() {
 
 function mpReset() {
   if (mp.peer) { try { mp.peer.destroy(); } catch { /* deja închis */ } }
-  Object.assign(mp, { peer: null, isHost: false, code: null, myId: null, myName: "", mode: "mix", players: new Map(), conns: new Map(), hostConn: null, racing: false, seed: null, hostLeft: false });
+  Object.assign(mp, { peer: null, isHost: false, code: null, myId: null, myName: "", mode: "mix", players: new Map(), conns: new Map(), hostConn: null, racing: false, seed: null, hostLeft: false, lbSubmitted: false });
   // Fără asta, modul ales într-o cameră veche rămânea activ în camera nouă,
   // deși selectul arăta altceva.
   const modeSelect = $("lobby-mode");
@@ -927,6 +938,8 @@ function mpHostLeft() {
 
 function mpBeginRace(seed, mode) {
   state.multiplayer = true;
+  mp.lbSubmitted = false;
+  $("podium-lb-status").textContent = "";
   $("mp-banner").hidden = true;
   renderLeaderboard();
   startGame(mode, seed);
@@ -1100,6 +1113,9 @@ const LB_MAX_SCORE = ROUND_LENGTH * 150; // 100 + bonus max. 50, per întrebare
 
 let lbGlobalAvailable = null; // null = nu știm încă, true/false după primul fetch
 let lbPendingEntry = null;    // scorul rundei încheiate, netrimis încă (fără nume)
+let lbTab = "solo";           // "solo" | "multiplayer"
+let lbCachedEntries = [];     // ultimele intrări randate (pentru comutarea tabului)
+let lbCachedGlobal = false;
 
 function lbSavedNickname() {
   try {
@@ -1118,7 +1134,7 @@ function lbClampEntry(raw) {
   return {
     name,
     score: mpClampInt(raw.score, 0, LB_MAX_SCORE),
-    mode: Object.hasOwn(MODE_LABELS, raw.mode) ? raw.mode : "mix",
+    mode: Object.hasOwn(LB_MODE_LABELS, raw.mode) ? raw.mode : "mix",
     correct: mpClampInt(raw.correct, 0, total),
     total,
     ts: typeof raw.ts === "string" ? raw.ts : "",
@@ -1132,11 +1148,20 @@ function lbSort(entries) {
 
 /* ----- Clasament local (fallback) ----- */
 
+function lbCapPerCategory(entries, perCategory) {
+  const counts = { solo: 0, multiplayer: 0 };
+  return lbSort(entries).filter((entry) => {
+    const category = lbCategory(entry.mode);
+    counts[category]++;
+    return counts[category] <= perCategory;
+  });
+}
+
 function lbLoadLocal() {
   try {
     const parsed = JSON.parse(localStorage.getItem(LB_LOCAL_KEY) || "[]");
     if (!Array.isArray(parsed)) return [];
-    return lbSort(parsed.map(lbClampEntry).filter(Boolean)).slice(0, 50);
+    return lbCapPerCategory(parsed.map(lbClampEntry).filter(Boolean), 50);
   } catch {
     return [];
   }
@@ -1144,13 +1169,16 @@ function lbLoadLocal() {
 
 function lbSaveLocal(entry) {
   const entries = lbLoadLocal();
-  const key = entry.name.toLowerCase();
-  const existing = entries.find((e) => e.name.toLowerCase() === key);
+  // Cel mai bun scor per nume, separat pe categorii: un scor MP nu-l șterge
+  // pe cel solo al aceluiași jucător (și invers).
+  const key = `${lbCategory(entry.mode)}:${entry.name.toLowerCase()}`;
+  const entryKey = (e) => `${lbCategory(e.mode)}:${e.name.toLowerCase()}`;
+  const existing = entries.find((e) => entryKey(e) === key);
   if (!existing || entry.score > existing.score) {
-    const next = lbSort([
-      ...entries.filter((e) => e.name.toLowerCase() !== key),
+    const next = lbCapPerCategory([
+      ...entries.filter((e) => entryKey(e) !== key),
       entry,
-    ]).slice(0, 100);
+    ], 100);
     try { localStorage.setItem(LB_LOCAL_KEY, JSON.stringify(next)); } catch { /* ignorăm */ }
     return next;
   }
@@ -1170,7 +1198,7 @@ async function lbApiFetch(options) {
 async function lbFetchGlobal() {
   const data = await lbApiFetch({ headers: { accept: "application/json" } });
   if (!data || !Array.isArray(data.entries)) throw new Error("răspuns invalid");
-  return lbSort(data.entries.map(lbClampEntry).filter(Boolean)).slice(0, 50);
+  return lbCapPerCategory(data.entries.map(lbClampEntry).filter(Boolean), 50);
 }
 
 async function lbPostGlobal(entry) {
@@ -1185,7 +1213,7 @@ async function lbPostGlobal(entry) {
   if (!data || !Array.isArray(data.entries)) throw new Error("răspuns invalid");
   return {
     rank: Number.isInteger(data.rank) ? data.rank : null,
-    entries: lbSort(data.entries.map(lbClampEntry).filter(Boolean)).slice(0, 50),
+    entries: lbCapPerCategory(data.entries.map(lbClampEntry).filter(Boolean), 50),
   };
 }
 
@@ -1198,17 +1226,29 @@ const LB_CROWN_SVG =
   '<circle cx="8" cy="9" r="3.4"/><circle cx="32" cy="4" r="3.8"/><circle cx="56" cy="9" r="3.4"/></svg>';
 
 function lbRender(entries, { global }) {
+  lbCachedEntries = entries;
+  lbCachedGlobal = global;
   const list = $("hof-list");
   const status = $("hof-status");
   const note = $("hof-note");
   const me = lbSavedNickname().toLowerCase();
   list.innerHTML = "";
+  for (const [tab, id] of [["solo", "hof-tab-solo"], ["multiplayer", "hof-tab-mp"]]) {
+    const btn = $(id);
+    btn.classList.toggle("hof-tab-active", lbTab === tab);
+    btn.setAttribute("aria-selected", String(lbTab === tab));
+  }
+  entries = entries.filter((entry) => lbCategory(entry.mode) === lbTab);
 
   if (!entries.length) {
-    status.textContent = "Încă niciun cuceritor în clasament. Fii primul care cucerește harta!";
+    status.textContent = lbTab === "multiplayer"
+      ? "Încă nicio cursă multiplayer în clasament. Adună-ți prietenii în Consiliul de război!"
+      : "Încă niciun cuceritor în clasament. Fii primul care cucerește harta!";
   } else {
     status.textContent = global
-      ? "Cei mai buni cuceritori ai hărții, din toate campaniile."
+      ? (lbTab === "multiplayer"
+        ? "Cei mai buni din cursele pentru coroană, cu prietenii."
+        : "Cei mai buni cuceritori ai hărții, din toate campaniile solo.")
       : "Clasamentul de pe acest dispozitiv.";
     entries.forEach((entry, i) => {
       const li = document.createElement("li");
@@ -1223,7 +1263,7 @@ function lbRender(entries, { global }) {
       const nameEl = li.querySelector(".lb-name");
       if (i === 0) nameEl.innerHTML = LB_CROWN_SVG;
       nameEl.appendChild(document.createTextNode(entry.name));
-      li.querySelector(".hof-mode").textContent = MODE_LABELS[entry.mode];
+      li.querySelector(".hof-mode").textContent = LB_MODE_LABELS[entry.mode];
       li.querySelector("strong").textContent = `${entry.score} pct`;
       li.querySelector(".hof-correct").textContent = `${entry.correct}/${entry.total} corecte`;
       list.appendChild(li);
@@ -1306,6 +1346,47 @@ function lbOnGameEnd() {
   }
 }
 
+/* ----- Trimiterea scorului la final de cursă multiplayer ----- */
+
+// Fiecare jucător își trimite propriul scor, o singură dată per cursă: doar
+// el își știe răspunsurile corecte (ceilalți văd doar scorul live), iar
+// validarea serverului cere scor între correct*100 și correct*150.
+async function lbOnMultiplayerEnd() {
+  if (mp.lbSubmitted) return;
+  mp.lbSubmitted = true;
+  const status = $("podium-lb-status");
+  const me = mp.players.get(mp.myId);
+  const rawName = (me && me.name) || mp.myName || lbSavedNickname() || "";
+  const entry = lbClampEntry({
+    name: rawName.replace(/[<>&]/g, "").trim(),
+    score: state.score,
+    mode: `mp-${state.mode}`,
+    correct: state.correctCount,
+    total: state.roundLength,
+    ts: new Date().toISOString(),
+  });
+  if (!entry || entry.score <= 0) {
+    status.textContent = "Fără puncte, fără loc în clasamentul multiplayer.";
+    return;
+  }
+  lbSaveLocal(entry);
+  status.textContent = "Se trimite scorul în clasamentul multiplayer…";
+  try {
+    const { rank, entries } = await lbPostGlobal(entry);
+    lbGlobalAvailable = true;
+    lbTab = "multiplayer";
+    lbRender(entries, { global: true });
+    status.textContent = rank
+      ? `Ești pe locul ${rank} în clasamentul multiplayer!`
+      : "Scorul tău e în clasamentul multiplayer!";
+  } catch {
+    lbGlobalAvailable = false;
+    lbTab = "multiplayer";
+    lbRender(lbLoadLocal(), { global: false });
+    status.textContent = "Scor salvat în clasamentul local de pe acest dispozitiv.";
+  }
+}
+
 function lbSubmitFromForm() {
   const input = $("end-lb-name");
   const name = [...input.value.trim().replace(/\s+/g, " ")].slice(0, 20).join("");
@@ -1327,6 +1408,12 @@ function lbSubmitFromForm() {
   }
 }
 
+function lbSetTab(tab) {
+  lbTab = tab;
+  lbRender(lbCachedEntries, { global: lbCachedGlobal });
+}
+$("hof-tab-solo").addEventListener("click", () => lbSetTab("solo"));
+$("hof-tab-mp").addEventListener("click", () => lbSetTab("multiplayer"));
 $("btn-hof-refresh").addEventListener("click", () => { lbRefresh().catch(() => {}); });
 $("btn-end-lb-submit").addEventListener("click", lbSubmitFromForm);
 $("end-lb-name").addEventListener("keydown", (e) => {
@@ -1465,7 +1552,7 @@ if (typeof module !== "undefined" && module.exports) {
   Object.assign(module.exports, {
     mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace,
     mpJoinRoom, mpCreateRoom, mpUniqueName, mpSanitizePlayers, renderPodium,
-    lbClampEntry, lbLoadLocal, lbSaveLocal, lbSort, lbOnGameEnd, lbRefresh,
+    lbClampEntry, lbLoadLocal, lbSaveLocal, lbSort, lbOnGameEnd, lbRefresh, lbCategory, lbOnMultiplayerEnd, lbSetTab, lbRender,
     xmasDefaultForDate, xmasInitialEnabled,
   });
 }

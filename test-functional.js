@@ -70,7 +70,7 @@ const {
   loadHighscore, gradeMessage, state, screens, showScreen,
   startGame, showQuestion, answer, nextQuestion,
   mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace, mpJoinRoom, renderPodium,
-  lbClampEntry, lbLoadLocal, lbSaveLocal, lbOnGameEnd,
+  lbClampEntry, lbLoadLocal, lbSaveLocal, lbOnGameEnd, lbCategory, lbOnMultiplayerEnd, lbSetTab, lbRender,
   xmasDefaultForDate, xmasInitialEnabled,
 } = app;
 const $ = (id) => document.getElementById(id);
@@ -336,6 +336,44 @@ state.score = 0;
 lbOnGameEnd();
 check("scor 0: fără formular, mesaj explicativ",
   $("end-lb-form").hidden === true && $("end-lb-status").textContent.includes("Fără puncte"));
+
+/* ---------- Clasamentul multiplayer ---------- */
+store.clear();
+check("clamp păstrează modul multiplayer, categoria e separată",
+  lbClampEntry({ name: "Gerr", score: 800, mode: "mp-mix", correct: 7, total: 10 }).mode === "mp-mix" &&
+  lbCategory("mp-mix") === "multiplayer" && lbCategory("mix") === "solo");
+lbSaveLocal({ name: "Razvan", score: 1500, mode: "mix", correct: 10, total: 10, ts: "2026-12-20T13:00:00Z" });
+lbSaveLocal({ name: "Razvan", score: 900, mode: "mp-mix", correct: 8, total: 10, ts: "2026-12-20T14:00:00Z" });
+check("local: scorul MP nu-l șterge pe cel solo al aceluiași nume",
+  lbLoadLocal().length === 2 &&
+  lbLoadLocal().some((e) => e.mode === "mix" && e.score === 1500) &&
+  lbLoadLocal().some((e) => e.mode === "mp-mix" && e.score === 900));
+
+// Taburile filtrează intrările randate.
+lbRender(lbLoadLocal(), { global: true });
+lbSetTab("solo");
+check("tab solo: doar intrările solo", $("hof-list").children.length === 1);
+lbSetTab("multiplayer");
+check("tab multiplayer: doar intrările MP", $("hof-list").children.length === 1);
+lbSetTab("solo");
+
+// La final de cursă MP, fiecare își trimite propriul scor o singură dată.
+const fetchCalls = [];
+global.fetch = async (url, opts) => {
+  fetchCalls.push({ url, body: JSON.parse(opts.body) });
+  return { ok: true, status: 201, json: async () => ({ rank: 1, entries: [] }) };
+};
+mp.myId = "eu"; mp.myName = "Razvan"; mp.lbSubmitted = false;
+mp.players = new Map([["eu", { id: "eu", name: "Razvan", index: 10, score: 1100, streak: 2, finished: true, connected: true }]]);
+state.score = 1100; state.correctCount = 9; state.roundLength = 10; state.mode = "relief";
+lbOnMultiplayerEnd();
+lbOnMultiplayerEnd(); // dublu apel (re-randare podium) nu retrimite
+check("final MP: scor trimis o singură dată, cu mod mp-<campanie> și corectele proprii",
+  fetchCalls.length === 1 && fetchCalls[0].body.mode === "mp-relief" &&
+  fetchCalls[0].body.correct === 9 && fetchCalls[0].body.score === 1100 &&
+  fetchCalls[0].body.name === "Razvan");
+delete global.fetch;
+store.clear();
 
 /* ---------- Ediția de Crăciun ---------- */
 check("Crăciun pornit automat în decembrie și până pe 6 ianuarie",

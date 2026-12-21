@@ -148,7 +148,11 @@
 
       <section id="hof-section" class="hof-section" aria-label="Clasamentul cuceritorilor">
         <h2 class="section-title"><span>Clasamentul cuceritorilor</span></h2>
-        <p class="mp-desc"><strong>Hall of Fame.</strong> Cei mai buni cuceritori ai hărții, din toate campaniile. Termină o rundă și intră în istorie.</p>
+        <p class="mp-desc"><strong>Hall of Fame.</strong> Cei mai buni cuceritori ai hărții. Campaniile solo și cursele multiplayer au clasamente separate.</p>
+        <div class="hof-tabs" role="tablist" aria-label="Tip de clasament">
+          <button id="hof-tab-solo" class="hof-tab hof-tab-active" type="button" role="tab" aria-selected="true">Campanii solo</button>
+          <button id="hof-tab-mp" class="hof-tab" type="button" role="tab" aria-selected="false">Cursa pentru coroană</button>
+        </div>
         <p id="hof-status" class="hof-status" role="status">Se încarcă clasamentul…</p>
         <ol id="hof-list" class="lb-list hof-list"></ol>
         <p id="hof-note" class="hint" hidden></p>
@@ -285,6 +289,7 @@
         <h2 id="podium-title" class="end-title">Clasament final</h2>
         <p id="podium-winner" class="end-grade"></p>
         <ol id="podium-list" class="lb-list podium-list"></ol>
+        <p id="podium-lb-status" class="end-lb-status" role="status"></p>
         <div class="end-actions">
           <button id="btn-rematch" class="btn-primary" type="button" hidden>Revanșă</button>
           <button id="btn-leave-podium" class="btn-secondary" type="button">Ieși</button>

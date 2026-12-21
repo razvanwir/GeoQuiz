@@ -38,24 +38,31 @@ Poți juca în timp real cu prietenii, fără cont și fără server propriu
 4. **Clasamentul live** arată în timp real pozițiile, progresul și scorurile —
    perfect de filmat pentru un clip.
 5. La final: podium cu câștigătorul și buton de **Revanșă** în aceeași cameră.
+   Fiecare jucător își trimite automat propriul scor în clasamentul
+   multiplayer (tabul „Cursa pentru coroană" din Hall of Fame).
 
 Dacă un jucător se deconectează, e marcat „deconectat" și cursa continuă.
 Multiplayerul are nevoie de internet; single-player merge și offline.
 
 ## Clasamentul cuceritorilor (Hall of Fame)
 
-Pe ecranul de start e clasamentul global: cele mai bune scoruri din
-single-player, cu top 3 evidențiat (coroană pentru locul 1). La finalul
-unei runde scorul se trimite automat cu numele salvat (același ca la
-multiplayer); dacă n-ai nume încă, ți-l cere o singură dată și ți se
-spune pe ce loc ești.
+Pe ecranul de start e clasamentul global, cu două taburi separate:
+**Campanii solo** și **Cursa pentru coroană** (multiplayer), fiecare cu
+top 3 evidențiat (coroană pentru locul 1). La finalul unei runde solo
+scorul se trimite automat cu numele salvat (același ca la multiplayer);
+dacă n-ai nume încă, ți-l cere o singură dată și ți se spune pe ce loc
+ești. La finalul unei curse multiplayer fiecare jucător își trimite
+propriul scor, cu modul marcat `mp-<campanie>`, deci cele două
+clasamente nu se amestecă.
 
 - Backend: Netlify Function (`netlify/functions/leaderboard.mjs`) +
-  Netlify Blobs, fără server propriu. `GET /api/leaderboard` dă top 50,
-  `POST` validează și adaugă o intrare (se păstrează top 100).
+  Netlify Blobs, fără server propriu. `GET /api/leaderboard` dă top 50
+  solo + top 50 multiplayer, `POST` validează și adaugă o intrare
+  (se păstrează top 100 per categorie; locul raportat e în categoria
+  intrării).
 - Dacă API-ul nu răspunde (joci din fișier local, pe GitHub Pages sau
   offline), clasamentul cade elegant pe unul **local**, salvat în
-  browser: cel mai bun scor per nume, doar pe dispozitivul tău.
+  browser: cel mai bun scor per nume și categorie, doar pe dispozitivul tău.
 - Scorurile vin din client, deci clasamentul e bazat pe încredere, cu
   validare de bun-simț pe server (nume, mod, limite de scor/răspunsuri).
 
