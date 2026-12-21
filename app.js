@@ -411,7 +411,8 @@ const state = {
   deadline: 0,
   multiplayer: false,
   difficulty: "mediu",
-  lifelines: 1,     // ajutoare 50/50 rămase în runda curentă
+  lifelines: 1,     // ajutoare 50/50 rămase în toată runda (nu per întrebare)
+  lifelineUsedThisQuestion: false,
   results: [],      // true/false per întrebare, pentru banda de teritorii
   review: [],       // întrebările greșite, pentru cronica de la final
 };
@@ -437,7 +438,7 @@ function renderHighscore() {
   for (const id of ["highscore-start", "highscore-end"]) {
     const el = $(id);
     if (record) {
-      el.textContent = `Recordul tău: ${record.score} puncte`;
+      el.textContent = `Recordul tău local (pe acest dispozitiv): ${record.score} puncte`;
       el.hidden = false;
     } else {
       el.hidden = true;
@@ -451,6 +452,7 @@ function startGame(mode, seed = null, difficulty = state.difficulty) {
   state.mode = mode;
   state.difficulty = normalizeDifficulty(difficulty);
   state.lifelines = difficultyConfig(state.difficulty).lifelines;
+  state.lifelineUsedThisQuestion = false;
   state.results = [];
   state.review = [];
   state.questions = seed === null
@@ -477,6 +479,7 @@ function showQuestion() {
   const question = state.questions[state.index];
   if (!question) { endGame(); return; }
   state.answered = false;
+  state.lifelineUsedThisQuestion = false;
 
   $("hud-progress").textContent = `${state.index + 1}/${state.roundLength}`;
   $("hud-score").textContent = state.score;
@@ -524,21 +527,25 @@ function updateLifelineButton() {
   if (!btn) return;
   const cfg = difficultyConfig(state.difficulty);
   btn.hidden = cfg.lifelines === 0;
-  btn.disabled = state.answered || state.lifelines <= 0;
-  btn.textContent = state.lifelines > 0
-    ? `Ajutor 50/50 (${state.lifelines} rămas${state.lifelines === 1 ? "" : "e"})`
-    : "Ajutor 50/50 folosit";
+  btn.disabled = state.answered || state.lifelines <= 0 || state.lifelineUsedThisQuestion;
+  const left = state.lifelines === 1 ? "1 rămas în rundă" : `${state.lifelines} rămase în rundă`;
+  btn.textContent = state.lifelines <= 0
+    ? "Ajutor 50/50 · niciunul rămas în rundă"
+    : state.lifelineUsedThisQuestion
+      ? `Ajutor 50/50 folosit aici · ${left}`
+      : `Ajutor 50/50 · ${left}`;
 }
 
 /* 50/50: scoate două variante greșite. O dată per ajutor, nu după răspuns. */
 function useLifeline() {
-  if (state.answered || state.lifelines <= 0) return;
+  if (state.answered || state.lifelines <= 0 || state.lifelineUsedThisQuestion) return;
   const question = state.questions[state.index];
   if (!question) return;
   const wrongBtns = [...$("answers").children]
     .filter((btn) => !btn.disabled && btn.lastChild.textContent !== question.correct);
   if (wrongBtns.length < 2) return;
   state.lifelines--;
+  state.lifelineUsedThisQuestion = true;
   shuffle(wrongBtns).slice(0, 2).forEach((btn) => {
     btn.disabled = true;
     btn.classList.add("eliminated");
@@ -638,7 +645,7 @@ function answer(chosen, chosenBtn) {
   updateStreakHud();
   $("btn-next").textContent = state.index + 1 >= state.roundLength ? "Vezi rezultatul →" : "Următoarea întrebare →";
   $("feedback").hidden = false;
-  $("btn-next").focus();
+  $("btn-next").focus({ preventScroll: true });
   if (state.multiplayer) mpSendProgress(false);
 }
 
@@ -669,7 +676,9 @@ function nextQuestion() {
   if (state.index >= state.roundLength) {
     endGame();
   } else {
+    const y = typeof window !== "undefined" ? window.scrollY : 0;
     showQuestion();
+    if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, y);
     if (state.multiplayer) mpSendProgress(false);
   }
 }
@@ -977,12 +986,26 @@ function mpSyncLeaderboard() {
 
 /* ----- Gazdă ----- */
 
+function mpRequireName() {
+  const name = mpNickname();
+  if ([...name].length < 2) {
+    mpError("Scrie-ți numele întâi (minimum 2 caractere), ca prietenii să știe cu cine joacă.");
+    $("mp-nickname").focus({ preventScroll: true });
+    return "";
+  }
+  return name;
+}
+
 function mpCreateRoom() {
   if (!mpPeerAvailable()) return;
+  const name = mpRequireName();
+  if (!name) return;
   mpError("");
+  const homeDifficulty = state.difficulty;
   mpReset();
   mp.isHost = true;
-  mp.myName = mpNickname();
+  mp.myName = name;
+  mp.difficulty = normalizeDifficulty(homeDifficulty);
   mp.code = mpRoomCode();
   const peer = new Peer(MP_PREFIX + mp.code);
   mp.peer = peer;
@@ -1083,6 +1106,8 @@ function mpStartRace() {
 
 function mpJoinRoom() {
   if (!mpPeerAvailable()) return;
+  const name = mpRequireName();
+  if (!name) return;
   const code = $("mp-code-input").value.trim().toUpperCase();
   if (!MP_CODE_RE.test(code)) {
     mpError("Codul camerei are 5 litere (fără I, L sau O). Verifică-l și încearcă din nou.");
@@ -1091,7 +1116,7 @@ function mpJoinRoom() {
   mpError("");
   mpReset();
   mp.code = code;
-  mp.myName = mpNickname();
+  mp.myName = name;
   const peer = new Peer();
   mp.peer = peer;
   mpWatchPeer(peer);
@@ -1492,9 +1517,9 @@ function lbRender(entries, { global }) {
   } else {
     status.textContent = global
       ? (lbTab === "multiplayer"
-        ? "Cei mai buni din cursele cu prietenii."
-        : "Cei mai buni jucători solo.")
-      : "Clasamentul de pe acest dispozitiv.";
+        ? "Clasament global · cei mai buni din cursele cu prietenii."
+        : "Clasament global · cei mai buni jucători solo.")
+      : "Clasament local · doar pe acest dispozitiv.";
     entries.forEach((entry, i) => {
       const li = document.createElement("li");
       li.className = "lb-row hof-row" +
@@ -1545,6 +1570,7 @@ function lbSetEndStatus(text) {
 }
 
 async function lbSubmitEntry(entry) {
+  lbTab = "solo";
   lbSaveLocal(entry); // local întâi: scorul nu se pierde niciodată
   lbSetEndStatus("Se trimite scorul în clasament…");
   try {
@@ -1552,8 +1578,8 @@ async function lbSubmitEntry(entry) {
     lbGlobalAvailable = true;
     lbRender(entries, { global: true });
     lbSetEndStatus(rank
-      ? `Ești pe locul ${rank} în clasament!`
-      : "Scorul tău e în clasament!");
+      ? `Ești pe locul ${rank} în clasamentul global!`
+      : "Scorul tău e în clasamentul global!");
   } catch {
     lbGlobalAvailable = false;
     lbRender(lbLoadLocal(), { global: false });
@@ -1576,6 +1602,7 @@ function lbOnGameEnd() {
   if (!entry || entry.score <= 0) {
     $("end-lb-form").hidden = true;
     lbSetEndStatus("Fără puncte, fără loc în clasament. Mai o rundă?");
+    lbRefresh().catch(() => {});
     return;
   }
 
@@ -1586,8 +1613,9 @@ function lbOnGameEnd() {
   } else {
     // Fără nume salvat: îl cerem inline, o singură dată (se refolosește
     // și la multiplayer, e aceeași cheie în localStorage).
-    lbSetEndStatus("Intră în clasament cu scorul ăsta:");
+    lbSetEndStatus("Intră în clasamentul global cu scorul ăsta:");
     $("end-lb-form").hidden = false;
+    lbRefresh().catch(() => {});
   }
 }
 
@@ -1669,7 +1697,7 @@ $("end-lb-name").addEventListener("keydown", (e) => {
 lbRefresh().catch(() => {});
 
 
-/* ---------- Temă deschis / închis / auto ---------- */
+/* ---------- Temă luminos / întunecat / auto ---------- */
 // Preferința se salvează; scriptul inline din <head> o aplică înainte de
 // primul paint (fără flash). Aici doar comutăm și ținem butoanele la zi.
 const THEME_KEY = "geoquiz-romania-theme";
@@ -1796,9 +1824,9 @@ function xmasStartSnow() {
     ctx.clearRect(0, 0, width, height);
     const dark = document.documentElement &&
       document.documentElement.dataset.theme === "dark";
-    ctx.fillStyle = dark ? "#ffffff" : "#7d9cc4";
+    ctx.fillStyle = dark ? "#ffffff" : "#a9c0dc";
     ctx.shadowColor = dark ? "rgba(255,255,255,0.9)" : "rgba(90,120,170,0.45)";
-    ctx.shadowBlur = dark ? 7 : 3;
+    ctx.shadowBlur = dark ? 7 : 0;
     for (const f of flakes) {
       f.y += f.speed * dt;
       f.x += 3.5 * dt; // vânt ușor
@@ -1806,7 +1834,7 @@ function xmasStartSnow() {
       if (f.y > height + 4) { f.y = -4; f.x = Math.random() * width; }
       if (f.x > width + 4) f.x = -4;
       const x = f.x + Math.sin(f.phase) * f.sway * 0.15;
-      ctx.globalAlpha = f.alpha;
+      ctx.globalAlpha = f.alpha * (dark ? 1 : 0.5);
       ctx.beginPath();
       ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();

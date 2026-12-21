@@ -1,17 +1,17 @@
 /* GeoQuiz România — curat modern, ca un joc de societate prietenos.
    Fundal cald deschis, text bleumarin, un singur accent (chihlimbar),
-   carduri albe rotunjite consistent. Tipografie: Fraunces (serif elegant)
+   carduri albe rotunjite consistent. Tipografie: Playfair Display (serif elegant, diacritice românești corecte)
    doar pentru titlu și headings, sans curat pentru restul — ierarhie
    clară, majuscule doar la etichetele mici. Harta e eroul: culori
    de regiune atenuate, dintr-o singură familie, umbră moale.
    Crăciunul rămâne discret: luminițe stock cu twinkle sus + ninsoare fină. */
 
 :root {
-  --bg: #f6f1e7;
+  --bg: #f3ecdc;
   --card: #ffffff;
   --ink: #16233f;
-  --ink-soft: #4b5872;
-  --line: #e7dfd0;
+  --ink-soft: #3d4a63;
+  --line: #d5c8ab;
   --accent: #e8930c;
   --accent-dark: #b96f04;
   --accent-soft: #fdf0da;
@@ -20,18 +20,18 @@
   --bad: #c0392b;
   --bad-soft: #fbe9e6;
   --radius: 18px;
-  --shadow: 0 2px 6px rgba(22, 35, 63, 0.06), 0 14px 34px rgba(22, 35, 63, 0.09);
-  --surface-soft: #fbf9f3;
-  --track: #f0ead9;
-  --muted: #7c8aa5;
-  --placeholder: #a8b2c6;
+  --shadow: 0 2px 6px rgba(22, 35, 63, 0.10), 0 14px 34px rgba(22, 35, 63, 0.14);
+  --surface-soft: #faf6ec;
+  --track: #e8dec6;
+  --muted: #5d6b84;
+  --placeholder: #7d8aa3;
   --primary-bg: #16233f;
   --primary-ink: #ffffff;
   --mix-desc: #b9c4da;
   --map-stroke: rgba(255, 255, 255, 0.9);
   --map-label-halo: rgba(255, 255, 255, 0.65);
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --display: "Playfair Display", Georgia, "Times New Roman", serif;
 }
 
 * { box-sizing: border-box; }
@@ -51,11 +51,6 @@ body {
 /* ---------- Header subțire: wordmark + tagline ---------- */
 .app-header { text-align: center; margin-bottom: 26px; }
 .brand { display: flex; align-items: center; justify-content: center; gap: 13px; flex-wrap: wrap; }
-.brand-mark { width: 42px; height: 42px; flex: 0 0 auto; }
-.brand-mark circle:first-child { fill: var(--card); stroke: var(--line); stroke-width: 2; }
-.brand-mark path { fill: #c3cede; }
-.brand-mark .brand-north { fill: var(--accent); }
-.brand-mark .brand-hub { fill: var(--ink); }
 .brand h1 {
   margin: 0; font-family: var(--display);
   font-size: clamp(2.4rem, 6vw, 3.5rem); font-weight: 900;
@@ -85,7 +80,7 @@ body {
 /* ---------- Panouri și titluri ---------- */
 .panel, .mp-section, .hof-section {
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 22px;
   box-shadow: var(--shadow);
   padding: 26px;
@@ -163,7 +158,7 @@ body {
 }
 .difficulty-btn strong { font-size: 0.98rem; font-weight: 800; }
 .difficulty-btn small { font-size: 0.74rem; font-weight: 600; }
-.difficulty-btn:hover { color: var(--ink); }
+.difficulty-btn:hover:not(.difficulty-active) { color: var(--ink); }
 .difficulty-btn.difficulty-active {
   background: var(--ink); color: #ffffff;
   box-shadow: 0 4px 12px rgba(22, 35, 63, 0.25);
@@ -240,12 +235,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .mp-input::placeholder { color: var(--placeholder); }
 .mp-actions { display: grid; gap: 14px; margin-top: 18px; }
 .mp-join { display: grid; grid-template-columns: 130px 1fr; gap: 12px; }
-.mp-code-input { text-align: center; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; }
+.mp-code-input { text-align: center; font-size: 1.15rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; }
+.mp-actions > .btn-primary, .mp-join .btn-secondary { min-height: 52px; height: 100%; }
+.mp-join { align-items: stretch; }
 .mp-error {
   margin: 16px 0 0; padding: 12px 16px; border-radius: 13px;
   color: var(--bad); background: var(--bad-soft); font-weight: 600;
 }
-@media (min-width: 700px) { .mp-actions { grid-template-columns: 1fr 1.4fr; align-items: stretch; } }
+@media (min-width: 700px) { .mp-actions { grid-template-columns: 1fr 1fr; align-items: stretch; } }
 
 /* ---------- Joc ---------- */
 .game-layout { display: grid; gap: 20px; align-items: start; }
@@ -295,6 +292,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
 .question-category { margin: 0 0 8px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.8rem; color: var(--accent-dark); text-align: center; }
 .question-text {
+  min-height: 2.6em;
   margin: 0 0 26px; font-family: var(--display);
   font-size: clamp(1.65rem, 4.6vw, 2.25rem); font-weight: 700;
   line-height: 1.25; letter-spacing: 0; text-align: center; text-wrap: balance;
@@ -327,7 +325,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .answer-btn.eliminated .answer-text { text-decoration: line-through; }
 @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); } }
 
-.feedback { margin-top: 24px; padding: 22px; text-align: center; background: var(--surface-soft); border: 1.5px solid var(--line); border-radius: var(--radius); }
+.feedback { min-height: 150px; margin-top: 24px; padding: 22px; text-align: center; background: var(--surface-soft); border: 1.5px solid var(--line); border-radius: var(--radius); }
 .feedback-title { font-family: var(--display); font-size: 1.45rem; font-weight: 700; margin: 0 0 8px; }
 .feedback-title.good { color: var(--good); }
 .feedback-title.bad { color: var(--bad); }
@@ -375,7 +373,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   color: var(--ink-soft); font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease;
 }
-.hof-tab:hover { color: var(--ink); }
+.hof-tab:hover:not(.hof-tab-active) { color: var(--ink); }
+.hof-tab.hof-tab-active { background: var(--ink); color: #ffffff; }
 .hof-tab-active { background: var(--ink); color: #ffffff; box-shadow: 0 4px 12px rgba(22, 35, 63, 0.25); }
 .hof-actions { display: flex; justify-content: center; margin-top: 20px; }
 .hof-actions .btn-secondary { padding: 10px 22px; font-size: 0.9rem; }
@@ -454,7 +453,7 @@ body.xmas .xmas-only { display: block !important; }
 body.xmas .xmas-lights { display: flex !important; }
 body.xmas .xmas-ribbon { display: inline-block !important; }
 
-.snow-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.snow-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 
 /* Instalația stock de la portofoliu: 48 de puncte luminoase pe toată
    lățimea ecranului, glow + twinkle decalat. Banda închisă o ține
@@ -530,7 +529,7 @@ body.xmas .xmas-ribbon { display: inline-block !important; }
   color: var(--ink-soft); font-family: inherit; font-size: 0.88rem; font-weight: 700;
   cursor: pointer; transition: background 0.14s ease, color 0.14s ease;
 }
-.theme-btn:hover { color: var(--ink); }
+.theme-btn:hover:not(.theme-active) { color: var(--ink); }
 .theme-btn.theme-active { background: var(--primary-bg); color: var(--primary-ink); }
 .header-controls .xmas-toggle { margin-top: 0; }
 
@@ -561,9 +560,7 @@ html[data-theme="dark"] {
   --shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 14px 34px rgba(0, 0, 0, 0.4);
 }
 html[data-theme="dark"] body { background: var(--bg); }
-html[data-theme="dark"] .brand-mark path { fill: #5b6f96; }
-html[data-theme="dark"] .brand-mark .brand-north { fill: var(--accent); }
-html[data-theme="dark"] .xmas-ribbon { background: #14351f; color: #8fe3ae; }
+html[data-theme="dark"] html[data-theme="dark"] html[data-theme="dark"] .xmas-ribbon { background: #14351f; color: #8fe3ae; }
 html[data-theme="dark"] .difficulty-btn.difficulty-active,
 html[data-theme="dark"] .hof-tab-active { background: var(--accent); color: #1a1206; }
 html[data-theme="dark"] .btn-primary { background: var(--accent); border-color: var(--accent); color: #1a1206; }

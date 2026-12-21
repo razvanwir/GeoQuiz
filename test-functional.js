@@ -298,6 +298,7 @@ check("gazda plecată din lobby e anunțată în lobby",
 resetMp();
 let peerCreated = false;
 global.Peer = class { constructor() { peerCreated = true; } on() {} };
+$("mp-nickname").value = "Razvan";
 $("mp-code-input").value = "ILOAB";
 mpJoinRoom();
 check("cod cu I/L/O respins instant, fără conexiune",
@@ -491,6 +492,43 @@ check("temă: auto urmează sistemul, explicitul bate sistemul",
 check("întrebările de județe poartă județul (feedback pe hartă)",
   buildRound("judete", mulberry32(7)).every((q) => q.county &&
     COUNTIES.some(([c]) => c === q.county)));
+
+
+/* ---------- Regresii 1.4.3 ---------- */
+// 50/50: total per rundă, o singură folosire per întrebare.
+state.multiplayer = false;
+startGame("judete", 321, "usor");
+check("50/50 ușor: afișează 2 rămase în rundă",
+  $("btn-lifeline").textContent.includes("2 rămase în rundă"));
+useLifeline(); useLifeline();
+check("50/50: al doilea click pe aceeași întrebare nu consumă ajutorul",
+  state.lifelines === 1 && $("btn-lifeline").disabled === true &&
+  $("btn-lifeline").textContent.includes("1 rămas în rundă"));
+answer(state.questions[0].correct, null); nextQuestion();
+check("50/50: nu se resetează la întrebarea următoare (tot 1 rămas)",
+  state.lifelines === 1 && $("btn-lifeline").disabled === false);
+useLifeline();
+check("50/50: al doilea ajutor merge la altă întrebare, apoi gata",
+  state.lifelines === 0 && $("btn-lifeline").textContent.includes("niciunul rămas"));
+
+// Multiplayer: nume gol respins, dificultatea de pe homepage intră în cameră.
+resetMp();
+let peerCreated2 = false;
+global.Peer = class { constructor() { peerCreated2 = true; } on() {} };
+$("mp-nickname").value = "  ";
+app.mpCreateRoom();
+check("MP: nume gol respins la creare, fără conexiune",
+  peerCreated2 === false && $("mp-error").hidden === false);
+$("mp-code-input").value = "ABCDE";
+mpJoinRoom();
+check("MP: nume gol respins și la intrare", peerCreated2 === false);
+$("mp-nickname").value = "Razvan";
+state.difficulty = "greu";
+app.mpCreateRoom();
+check("MP: camera moștenește dificultatea aleasă pe homepage",
+  mp.difficulty === "greu" && peerCreated2 === true);
+delete global.Peer;
+resetMp(); state.difficulty = "mediu";
 
 console.log(failures === 0 ? "\nToate testele funcționale au trecut 🏁" : `\n${failures} teste au picat`);
 process.exit(failures === 0 ? 0 : 1);

@@ -20,7 +20,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600..900;1,9..144,600..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,14 +29,13 @@
     <header class="app-header">
       <div class="xmas-lights xmas-only" id="xmas-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M20 6 L24 20 L20 17 L16 20 Z" class="brand-north"/><path d="M20 34 L16 20 L20 23 L24 20 Z"/><circle cx="20" cy="20" r="2.6" class="brand-hub"/></svg>
         <h1>GeoQuiz <span class="title-word">România<svg class="santa-hat xmas-only" viewBox="0 0 64 48" aria-hidden="true"><path d="M10 38 C15 17 31 5 51 7 C43 13 41 20 45 28 L53 38 Z" fill="#c0392b"/><rect x="5" y="36" width="53" height="10" rx="5" fill="#ffffff"/><circle cx="53" cy="9" r="7.5" fill="#ffffff"/></svg></span></h1>
         <span class="xmas-ribbon xmas-only">Ediția de Crăciun</span>
       </div>
       <div class="header-controls">
         <div class="theme-switch" role="group" aria-label="Temă">
-          <button type="button" class="theme-btn" data-theme-pref="light" aria-pressed="false">Deschis</button>
-          <button type="button" class="theme-btn" data-theme-pref="dark" aria-pressed="false">Închis</button>
+          <button type="button" class="theme-btn" data-theme-pref="light" aria-pressed="false">Luminos</button>
+          <button type="button" class="theme-btn" data-theme-pref="dark" aria-pressed="false">Întunecat</button>
           <button type="button" class="theme-btn" data-theme-pref="auto" aria-pressed="false">Auto</button>
         </div>
         <button id="btn-xmas-toggle" class="xmas-toggle" type="button" aria-pressed="false">Tema de Crăciun: oprită</button>
@@ -175,7 +174,7 @@
         <div class="mp-actions">
           <button id="btn-create-room" class="btn-primary" type="button">Creează cameră</button>
           <div class="mp-join">
-            <input id="mp-code-input" class="mp-input mp-code-input" type="text" maxlength="5" placeholder="COD" aria-label="Codul camerei" autocomplete="off">
+            <input id="mp-code-input" class="mp-input mp-code-input" type="text" maxlength="5" placeholder="ABCDE" aria-label="Codul camerei" autocomplete="off">
             <button id="btn-join-room" class="btn-secondary" type="button">Intră în cameră</button>
           </div>
         </div>
@@ -184,10 +183,10 @@
 
       <section id="hof-section" class="hof-section" aria-label="Clasament">
         <h2 class="section-title"><span>Clasament</span></h2>
-        <p class="mp-desc"><strong>Cei mai buni jucători ai hărții.</strong> Cei mai buni jucători ai hărții. Solo și multiplayer au clasamente separate.</p>
+        <p class="mp-desc"><strong>Clasament global.</strong> Cei mai buni jucători ai hărții, solo și multiplayer separat. Recordul tău local rămâne pe acest dispozitiv.</p>
         <div class="hof-tabs" role="tablist" aria-label="Tip de clasament">
           <button id="hof-tab-solo" class="hof-tab hof-tab-active" type="button" role="tab" aria-selected="true">Solo</button>
-          <button id="hof-tab-mp" class="hof-tab" type="button" role="tab" aria-selected="false">Clasament live</button>
+          <button id="hof-tab-mp" class="hof-tab" type="button" role="tab" aria-selected="false">Multiplayer</button>
         </div>
         <p id="hof-status" class="hof-status" role="status">Se încarcă clasamentul…</p>
         <ol id="hof-list" class="lb-list hof-list"></ol>
