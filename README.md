@@ -4,7 +4,7 @@
 
 > Joc de geografie pentru bacalaureat, ca un joc de societate de cucerire.
 
-**Joacă online:** https://razvanwir-geoquiz.netlify.app/
+**Joacă online:** https://razvanwir-geoquiz.pages.dev/
 
 Joc de geografie pentru bacalaureat, ca un joc de societate de cucerire:
 harta României împărțită în regiuni istorice, cu reședințele de județ
@@ -84,7 +84,9 @@ mediu 100–150, greu 150–200 per răspuns corect).
   Netlify Blobs, fără server propriu. `GET /api/leaderboard` dă top 50
   solo + top 50 multiplayer, `POST` validează și adaugă o intrare
   (se păstrează top 100 per categorie; locul raportat e în categoria
-  intrării).
+  intrării). Același API există și pentru Cloudflare Pages
+  (`functions/api/leaderboard.js` + Workers KV, binding `LEADERBOARD_KV`;
+  vezi `wrangler.toml`), cu aceleași validări și moduri solo/multiplayer.
 - Dacă API-ul nu răspunde (joci din fișier local, pe GitHub Pages sau
   offline), clasamentul cade elegant pe unul **local**, salvat în
   browser: cel mai bun scor per nume și categorie, doar pe dispozitivul tău.
