@@ -48,22 +48,50 @@ body {
 
 .app { position: relative; z-index: 2; max-width: 1240px; margin: 0 auto; padding: 26px 24px 44px; }
 
-/* ---------- Header subțire: wordmark + tagline ---------- */
+/* ---------- Header: lockup de logo + tagline ---------- */
 .app-header { text-align: center; margin-bottom: 26px; }
-.brand { display: flex; align-items: center; justify-content: center; gap: 13px; flex-wrap: wrap; }
-.brand h1 {
-  margin: 0; font-family: var(--display);
-  font-size: clamp(2.4rem, 6vw, 3.5rem); font-weight: 900;
-  letter-spacing: -0.01em; line-height: 1.02;
-  font-optical-sizing: auto;
+.brand {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 7px; padding-top: 6px;
 }
-.brand h1 span { color: var(--accent-dark); font-style: italic; font-weight: 700; }
-.title-word { position: relative; display: inline-block; }
+.brand-eyebrow {
+  display: flex; align-items: center; gap: 14px; margin: 0;
+  font-family: var(--sans); font-size: 0.72rem; font-weight: 800;
+  letter-spacing: 0.34em; text-transform: uppercase;
+  color: var(--accent-dark); white-space: nowrap;
+}
+.brand-eyebrow::before, .brand-eyebrow::after {
+  content: ""; width: 44px; height: 1.5px; background: var(--line);
+}
+.brand h1.logo {
+  margin: 0; font-family: var(--display);
+  font-size: clamp(2.1rem, 9.5vw, 4.4rem); line-height: 1;
+  white-space: nowrap; font-optical-sizing: auto;
+  font-feature-settings: "kern" 1, "liga" 1;
+  text-rendering: optimizeLegibility;
+}
+.logo-main { font-weight: 900; letter-spacing: -0.024em; color: var(--ink); }
+.brand h1 .title-word {
+  position: relative; display: inline-block;
+  color: var(--accent-dark); font-style: italic; font-weight: 700;
+  letter-spacing: -0.012em;
+}
+.logo-rule {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: min(430px, 76%); margin-top: 9px;
+}
+.logo-rule::before, .logo-rule::after {
+  content: ""; flex: 1; height: 1.5px; background: var(--line);
+}
+.logo-diamond {
+  flex: 0 0 auto; width: 8px; height: 8px;
+  background: var(--accent); transform: rotate(45deg);
+}
 .santa-hat {
-  position: absolute; width: 1.18em; height: auto;
-  top: -0.54em; right: -0.36em;
-  transform: rotate(14deg); transform-origin: 30% 90%;
-  filter: drop-shadow(0 2px 3px rgba(22, 35, 63, 0.28));
+  position: absolute; width: 0.94em; height: auto;
+  top: -0.4em; right: -0.2em;
+  transform: rotate(13deg); transform-origin: 28% 92%;
+  filter: drop-shadow(0 3px 4px rgba(22, 35, 63, 0.3));
   pointer-events: none;
 }
 .tagline {
@@ -486,7 +514,9 @@ body.xmas .xmas-ribbon { display: inline-block !important; }
 }
 @media (max-width: 640px) {
   .xmas-lights span:nth-child(even) { display: none; }
-  .santa-hat { width: 1.02em; top: -0.48em; right: -0.3em; }
+  .santa-hat { width: 0.86em; top: -0.36em; right: -0.16em; }
+  .brand-eyebrow { font-size: 0.62rem; letter-spacing: 0.24em; gap: 10px; }
+  .brand-eyebrow::before, .brand-eyebrow::after { width: 26px; }
 }
 
 .xmas-toggle {
