@@ -1,11 +1,15 @@
+<p align="center"><img src="docs/banner.svg" alt="GeoQuiz România" width="100%"></p>
+
 # GeoQuiz România — Cucerirea hărții
+
+> Joc de geografie pentru bacalaureat, ca un joc de societate de cucerire.
+
+**Joacă online:** https://razvanwir-geoquiz.netlify.app/
 
 Joc de geografie pentru bacalaureat, ca un joc de societate de cucerire:
 harta României împărțită în regiuni istorice, castele, sigilii și campanii —
 județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
 10 întrebări, contra cronometru.
-
-**Joacă online:** https://razvanwir-geoquiz.netlify.app/ (sau https://razvanwir.github.io/GeoQuiz/)
 
 ## Cum se joacă
 
