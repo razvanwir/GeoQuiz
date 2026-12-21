@@ -6,7 +6,7 @@
    Crăciunul rămâne discret: luminițe stock cu twinkle sus + ninsoare fină. */
 
 :root {
-  --bg: #f7f3ea;
+  --bg: #f6f1e7;
   --card: #ffffff;
   --ink: #16233f;
   --ink-soft: #4b5872;
@@ -20,6 +20,15 @@
   --bad-soft: #fbe9e6;
   --radius: 18px;
   --shadow: 0 2px 6px rgba(22, 35, 63, 0.06), 0 14px 34px rgba(22, 35, 63, 0.09);
+  --surface-soft: #fbf9f3;
+  --track: #f0ead9;
+  --muted: #7c8aa5;
+  --placeholder: #a8b2c6;
+  --primary-bg: #16233f;
+  --primary-ink: #ffffff;
+  --mix-desc: #b9c4da;
+  --map-stroke: rgba(255, 255, 255, 0.9);
+  --map-label-halo: rgba(255, 255, 255, 0.65);
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -97,7 +106,7 @@ body {
 .ro-map .region-label {
   font-family: var(--sans); font-weight: 800; fill: var(--ink);
   text-anchor: middle; pointer-events: none;
-  paint-order: stroke; stroke: rgba(255, 255, 255, 0.65); stroke-width: 3.4;
+  paint-order: stroke; stroke: var(--map-label-halo); stroke-width: 3.4;
   stroke-linejoin: round; letter-spacing: 0.06em;
 }
 .ro-map .label-xl { font-size: 20px; }
@@ -119,7 +128,7 @@ body {
   display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
   padding: 12px 0 4px; color: var(--ink-soft); font-weight: 600; font-size: 0.95rem;
 }
-.map-coords { color: #93a0b8; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; }
+.map-coords { color: var(--muted); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; }
 
 .campaign-column {
   background: var(--card); border: 1px solid var(--line); border-radius: 22px;
@@ -132,7 +141,7 @@ body {
 .difficulty-label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 9px; }
 .difficulty-options {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-  background: #f0ead9; border-radius: 14px; padding: 4px;
+  background: var(--track); border-radius: 14px; padding: 4px;
 }
 .difficulty-btn {
   padding: 9px 6px; border: 0; border-radius: 11px; background: transparent;
@@ -178,9 +187,9 @@ body {
 .mode-arrow { font-size: 1.6rem; font-weight: 700; color: #c3cede; line-height: 1; }
 .mode-card:hover .mode-arrow { color: var(--accent); }
 .highscore { margin: 18px 0 0; text-align: center; font-weight: 800; color: var(--accent-dark); }
-.hint { color: #93a0b8; font-size: 0.9rem; text-align: center; line-height: 1.5; }
+.hint { color: var(--muted); font-size: 0.9rem; text-align: center; line-height: 1.5; }
 kbd {
-  font-family: inherit; font-weight: 700; background: #f0ead9;
+  font-family: inherit; font-weight: 700; background: var(--track);
   border: 1px solid var(--line); border-bottom-width: 3px;
   padding: 0 7px; border-radius: 6px; color: var(--ink);
 }
@@ -212,10 +221,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .mp-label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; }
 .mp-input {
   width: 100%; padding: 13px 16px; font-family: inherit; font-size: 1rem; font-weight: 600;
-  color: var(--ink); background: #fbf9f3;
+  color: var(--ink); background: var(--surface-soft);
   border: 1.5px solid var(--line); border-radius: 13px;
 }
-.mp-input::placeholder { color: #a8b2c6; }
+.mp-input::placeholder { color: var(--placeholder); }
 .mp-actions { display: grid; gap: 14px; margin-top: 18px; }
 .mp-join { display: grid; grid-template-columns: 130px 1fr; gap: 12px; }
 .mp-code-input { text-align: center; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; }
@@ -239,15 +248,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .hud-item { display: grid; justify-items: center; gap: 7px; min-width: 72px; }
 .hud-seal {
   width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%;
-  background: #f0ead9; color: var(--ink); font-weight: 800;
+  background: var(--track); color: var(--ink); font-weight: 800;
 }
 .hud-seal--gold { background: var(--accent); color: #ffffff; }
 .hud-seal--crimson { background: var(--ink); color: #ffffff; }
 .hud-value { font-size: 1.05rem; }
 #hud-streak.streak-hot { color: var(--accent); }
-.hud-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #93a0b8; }
+.hud-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
-.timer-track { height: 10px; background: #f0ead9; border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+.timer-track { height: 10px; background: var(--track); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
 .timer-bar { height: 100%; width: 100%; background: var(--accent); border-radius: 999px; transition: width 0.1s linear; }
 .timer-bar.warning { background: #e06a1b; }
 .timer-bar.danger { background: var(--bad); }
@@ -288,7 +297,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .answer-key {
   flex: 0 0 auto; width: 38px; height: 38px; display: grid; place-items: center;
   font-weight: 800; color: var(--ink-soft);
-  background: #f0ead9; border-radius: 12px;
+  background: var(--track); border-radius: 12px;
 }
 .answer-btn.correct { background: var(--good-soft); border-color: var(--good); color: #0f4d30; }
 .answer-btn.correct .answer-key { background: var(--good); color: #ffffff; }
@@ -300,7 +309,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .answer-btn.eliminated .answer-text { text-decoration: line-through; }
 @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); } }
 
-.feedback { margin-top: 24px; padding: 22px; text-align: center; background: #fbf9f3; border: 1.5px solid var(--line); border-radius: var(--radius); }
+.feedback { margin-top: 24px; padding: 22px; text-align: center; background: var(--surface-soft); border: 1.5px solid var(--line); border-radius: var(--radius); }
 .feedback-title { font-size: 1.3rem; font-weight: 800; margin: 0 0 8px; }
 .feedback-title.good { color: var(--good); }
 .feedback-title.bad { color: var(--bad); }
@@ -312,14 +321,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .lb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
 .lb-row {
   display: flex; align-items: center; gap: 13px; padding: 11px 14px;
-  background: #fbf9f3; border: 1.5px solid var(--line); border-radius: 15px;
+  background: var(--surface-soft); border: 1.5px solid var(--line); border-radius: 15px;
 }
 .lb-row.lb-me { border-color: var(--accent); background: var(--accent-soft); }
 .lb-row.lb-off { opacity: 0.5; }
 .lb-row.lb-winner { border-color: var(--accent); background: var(--accent-soft); }
 .lb-pos {
   flex: 0 0 auto; width: 36px; height: 36px; display: grid; place-items: center;
-  font-weight: 800; border-radius: 50%; background: #f0ead9; color: var(--ink);
+  font-weight: 800; border-radius: 50%; background: var(--track); color: var(--ink);
 }
 .lb-winner .lb-pos { background: var(--accent); color: #ffffff; }
 .lb-main { flex: 1; display: grid; gap: 7px; min-width: 0; }
@@ -338,10 +347,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .hof-rank-2 .lb-pos { background: #d7dde8; color: var(--ink); }
 .hof-rank-3 .lb-pos { background: #e8c39a; color: #5d3a12; }
 .hof-rank-1 { border-color: var(--accent); background: var(--accent-soft); }
-.hof-mode { font-size: 0.8rem; color: #93a0b8; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.hof-mode { font-size: 0.8rem; color: var(--muted); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .hof-tabs {
   display: flex; gap: 4px; max-width: 760px; margin: 0 auto 18px;
-  background: #f0ead9; border-radius: 14px; padding: 4px;
+  background: var(--track); border-radius: 14px; padding: 4px;
 }
 .hof-tab {
   flex: 1; padding: 10px; border: 0; border-radius: 11px; background: transparent;
@@ -364,7 +373,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .stat { display: grid; justify-items: center; gap: 8px; }
 .stat-seal { width: 76px; height: 76px; }
 .stat-value { font-size: 1.25rem; }
-.stat-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #93a0b8; }
+.stat-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .end-record { font-weight: 800; color: var(--accent-dark); }
 .end-actions { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 24px; }
 .podium-list { text-align: left; margin-bottom: 6px; }
@@ -384,7 +393,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .end-lb-row .btn-primary { padding: 12px 20px; font-size: 0.92rem; }
 @media (max-width: 560px) { .end-lb-row { grid-template-columns: 1fr; } }
 
-.lobby-code-label { margin: 18px 0 8px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8rem; color: #93a0b8; }
+.lobby-code-label { margin: 18px 0 8px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8rem; color: var(--muted); }
 .lobby-code {
   margin: 0 auto 20px; display: inline-block; padding: 12px 26px 12px 36px;
   font-size: clamp(2.2rem, 9vw, 3.4rem); font-weight: 800; letter-spacing: 0.3em;
@@ -393,7 +402,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .lobby-link-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-bottom: 8px; }
 .lobby-count { font-weight: 700; }
 .lobby-players { list-style: none; margin: 0 auto 18px; padding: 0; display: grid; gap: 9px; max-width: 440px; text-align: left; }
-.lobby-player { padding: 12px 16px; font-weight: 700; background: #fbf9f3; border: 1.5px solid var(--line); border-radius: 14px; }
+.lobby-player { padding: 12px 16px; font-weight: 700; background: var(--surface-soft); border: 1.5px solid var(--line); border-radius: 14px; }
 .lobby-player.lb-me { border-color: var(--accent); background: var(--accent-soft); }
 .lobby-mode-line { color: var(--ink-soft); }
 .lobby-mode-line strong { color: var(--ink); }
@@ -402,7 +411,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .btn-start-race { width: 100%; padding: 16px; font-size: 1.05rem; }
 #btn-leave-lobby { margin-top: 10px; }
 
-.app-footer { text-align: center; margin-top: 40px; color: #93a0b8; font-size: 0.92rem; font-weight: 600; }
+.app-footer { text-align: center; margin-top: 40px; color: var(--muted); font-size: 0.92rem; font-weight: 600; }
 [hidden] { display: none !important; }
 
 @media (max-width: 560px) {
@@ -476,3 +485,115 @@ body.xmas .xmas-ribbon { display: inline-block !important; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- Hartă: culori de regiune per temă ---------- */
+.ro-map .county { stroke: var(--map-stroke); stroke-width: 1.3; }
+.region-transilvania { fill: #6f9fc4; } .region-muntenia { fill: #d98a76; }
+.region-banat { fill: #7fae8e; } .region-moldova { fill: #b08bb8; }
+.region-crisana { fill: #9a8fc7; } .region-dobrogea { fill: #6fb3b0; }
+.region-oltenia { fill: #e0a468; } .region-maramures { fill: #d9b45c; }
+.region-bucovina { fill: #a8b06a; }
+.ro-map .county.map-good { fill: #2e9e63 !important; }
+.ro-map .county.map-bad { fill: #d64541 !important; }
+.feedback-map { max-width: 340px; margin: 0 auto 16px; }
+.feedback-map .ro-map { width: 100%; height: auto; display: block; }
+.feedback-map .region-label, .feedback-map .compass { display: none; }
+
+/* ---------- Comutatoare header: temă + Crăciun ---------- */
+.header-controls {
+  display: flex; justify-content: center; align-items: center;
+  gap: 12px; flex-wrap: wrap; margin-top: 16px;
+}
+.theme-switch {
+  display: inline-flex; gap: 4px; padding: 4px;
+  background: var(--track); border: 1px solid var(--line); border-radius: 999px;
+}
+.theme-btn {
+  padding: 7px 16px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--ink-soft); font-family: inherit; font-size: 0.88rem; font-weight: 700;
+  cursor: pointer; transition: background 0.14s ease, color 0.14s ease;
+}
+.theme-btn:hover { color: var(--ink); }
+.theme-btn.theme-active { background: var(--primary-bg); color: var(--primary-ink); }
+.header-controls .xmas-toggle { margin-top: 0; }
+
+/* ---------- LED-uri stock, vizibile: bandă închisă sus, becuri mari ---------- */
+.xmas-lights {
+  max-width: none; height: 46px; margin: 0 0 18px; padding: 0 18px;
+  background: #101c33; border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(16, 28, 51, 0.28);
+}
+.xmas-lights::before { top: 10px; left: 14px; right: 14px; border-top: 2px solid #2c3d5f; }
+.xmas-lights span {
+  width: 15px; height: 21px; margin-top: 15px;
+  box-shadow: 0 0 14px 3px currentColor;
+}
+.xmas-lights span::before { top: -9px; width: 7px; height: 8px; margin-left: -3.5px; background: #3d5a45; }
+.xmas-lights span:nth-child(5n+1) { background: #ff4b3e; color: #ff4b3e; }
+.xmas-lights span:nth-child(5n+2) { background: #ffc21f; color: #ffc21f; }
+.xmas-lights span:nth-child(5n+3) { background: #2ee06f; color: #2ee06f; }
+.xmas-lights span:nth-child(5n+4) { background: #3e8bff; color: #3e8bff; }
+.xmas-lights span:nth-child(5n)   { background: #ff6fb3; color: #ff6fb3; }
+@media (max-width: 640px) {
+  .xmas-lights { padding: 0 8px; }
+  .xmas-lights span { width: 11px; height: 16px; }
+}
+
+/* ---------- Dark mode: bleumarin închis, același accent chihlimbar ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --card: #141f36;
+  --ink: #eef2fa;
+  --ink-soft: #aebbd4;
+  --line: #26355a;
+  --accent: #f0a832;
+  --accent-dark: #f5bc5c;
+  --accent-soft: #2b2413;
+  --good: #4cc38a;
+  --good-soft: #123528;
+  --bad: #ff7a6e;
+  --bad-soft: #3a1d22;
+  --surface-soft: #101a30;
+  --track: #1c2a4a;
+  --muted: #8494b5;
+  --placeholder: #64769c;
+  --primary-bg: #e8930c;
+  --primary-ink: #1a1206;
+  --mix-desc: #c8d3ea;
+  --map-stroke: rgba(11, 18, 32, 0.75);
+  --map-label-halo: rgba(11, 18, 32, 0.55);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 14px 34px rgba(0, 0, 0, 0.4);
+}
+html[data-theme="dark"] body { background: var(--bg); }
+html[data-theme="dark"] .brand-mark path { fill: #5b6f96; }
+html[data-theme="dark"] .brand-mark .brand-north { fill: var(--accent); }
+html[data-theme="dark"] .xmas-ribbon { background: #14351f; color: #8fe3ae; }
+html[data-theme="dark"] .difficulty-btn.difficulty-active,
+html[data-theme="dark"] .hof-tab-active { background: var(--accent); color: #1a1206; }
+html[data-theme="dark"] .btn-primary { background: var(--accent); border-color: var(--accent); color: #1a1206; }
+html[data-theme="dark"] .mode-card--mix { background: #1d2c4f; border-color: #33497e; color: #ffffff; }
+html[data-theme="dark"] .mode-card--mix .mode-desc { color: var(--mix-desc); }
+html[data-theme="dark"] .hud-seal--crimson { background: #2a3c66; color: #ffffff; }
+html[data-theme="dark"] .answer-btn.correct { color: #b9f0d2; }
+html[data-theme="dark"] .compass-ring { fill: rgba(20, 31, 54, 0.92); }
+html[data-theme="dark"] .compass-point { fill: #5b6f96; }
+html[data-theme="dark"] .region-borders path { stroke: rgba(238, 242, 250, 0.5); }
+html[data-theme="dark"] .ro-map { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55)); }
+html[data-theme="dark"] .region-transilvania { fill: #4a7fb5; }
+html[data-theme="dark"] .region-muntenia { fill: #c96a52; }
+html[data-theme="dark"] .region-banat { fill: #5d9470; }
+html[data-theme="dark"] .region-moldova { fill: #96739f; }
+html[data-theme="dark"] .region-crisana { fill: #7d72b0; }
+html[data-theme="dark"] .region-dobrogea { fill: #4f9691; }
+html[data-theme="dark"] .region-oltenia { fill: #c98a4e; }
+html[data-theme="dark"] .region-maramures { fill: #c2a047; }
+html[data-theme="dark"] .region-bucovina { fill: #8a9455; }
+html[data-theme="dark"] .xmas-lights { background: #060b16; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.6); }
+html[data-theme="dark"] .xmas-lights span { box-shadow: 0 0 20px 5px currentColor; }
+html[data-theme="dark"] .hof-rank-2 .lb-pos { background: #3a4a6e; color: #eef2fa; }
+html[data-theme="dark"] .hof-rank-3 .lb-pos { background: #6e5230; color: #ffe9c9; }
+html[data-theme="dark"] .territory { background: #26355a; }
+html[data-theme="dark"] .territory-won { background: var(--good); }
+html[data-theme="dark"] .territory-lost { background: var(--bad); }
+html[data-theme="dark"] .lb-track { background: #26355a; }

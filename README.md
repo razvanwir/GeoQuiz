@@ -11,6 +11,14 @@ harta României împărțită în regiuni istorice, castele, sigilii și campani
 județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
 10 întrebări, contra cronometru.
 
+## Temă și ediția de Crăciun
+
+Comutatorul **Deschis / Închis / Auto** din antet schimbă tema (crem
+deschis sau bleumarin închis, același accent chihlimbar); alegerea se
+salvează în browser, iar pe Auto urmează tema sistemului. Separat,
+**Tema de Crăciun** pornește/oprește luminițele și ninsoarea (pornită
+automat în decembrie).
+
 ## Cum se joacă
 
 1. Alegi dificultatea și un mod: **Județe & reședințe**, **Relief & râuri**,

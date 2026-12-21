@@ -73,7 +73,7 @@ const {
   lbClampEntry, lbLoadLocal, lbSaveLocal, lbOnGameEnd, lbCategory, lbOnMultiplayerEnd, lbSetTab, lbRender,
   DIFFICULTIES, difficultyConfig, normalizeDifficulty, lbModeFor,
   COUNTY_REGION, countyDistractors, useLifeline, setDifficulty, quitGame,
-  xmasDefaultForDate, xmasInitialEnabled,
+  xmasDefaultForDate, xmasInitialEnabled, themeNormalize, themeResolve,
 } = app;
 const $ = (id) => document.getElementById(id);
 
@@ -480,6 +480,17 @@ check("abandon: ecran start, cronometru oprit",
 setDifficulty("mediu");
 check("setDifficulty salvează alegerea", store.get("geoquiz-romania-difficulty") === "mediu");
 store.clear();
+
+/* ---------- Temă deschis/închis/auto ---------- */
+check("temă: preferință invalidă cade pe auto",
+  themeNormalize("x") === "auto" && themeNormalize(null) === "auto" &&
+  themeNormalize("dark") === "dark");
+check("temă: auto urmează sistemul, explicitul bate sistemul",
+  themeResolve("auto", true) === "dark" && themeResolve("auto", false) === "light" &&
+  themeResolve("light", true) === "light" && themeResolve("dark", false) === "dark");
+check("întrebările de județe poartă județul (feedback pe hartă)",
+  buildRound("judete", mulberry32(7)).every((q) => q.county &&
+    COUNTIES.some(([c]) => c === q.county)));
 
 console.log(failures === 0 ? "\nToate testele funcționale au trecut 🏁" : `\n${failures} teste au picat`);
 process.exit(failures === 0 ? 0 : 1);

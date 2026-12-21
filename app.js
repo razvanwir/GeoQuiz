@@ -327,7 +327,7 @@ function countyQuestion([county, capital], rng = Math.random, difficulty = "medi
   if (reverse) {
     const wrong = countyDistractors(county, rng, difficulty).map(([c]) => c);
     return {
-      category: "Județe & reședințe",
+      category: "Județe & reședințe", county,
       text: `Orașul ${capital} este reședința cărui județ?`,
       correct: county,
       options: shuffle([county, ...wrong], rng),
@@ -337,7 +337,7 @@ function countyQuestion([county, capital], rng = Math.random, difficulty = "medi
   const wrong = countyDistractors(county, rng, difficulty)
     .filter(([, cap]) => cap !== capital).map(([, cap]) => cap);
   return {
-    category: "Județe & reședințe",
+    category: "Județe & reședințe", county,
     text: `Care este reședința județului ${county}?`,
     correct: capital,
     options: shuffle([capital, ...wrong], rng),
@@ -632,6 +632,7 @@ function answer(chosen, chosenBtn) {
     title.className = "feedback-title bad";
   }
 
+  mapFeedback(question.county, isCorrect);
   $("feedback-fact").textContent = question.fact;
   $("hud-score").textContent = state.score;
   updateStreakHud();
@@ -639,6 +640,27 @@ function answer(chosen, chosenBtn) {
   $("feedback").hidden = false;
   $("btn-next").focus();
   if (state.multiplayer) mpSendProgress(false);
+}
+
+/* Feedback pe hartă: județul întrebării se colorează verde/roșu pe o
+   mini-hartă în feedback (clonă a hărții de pe start, fără etichete)
+   și rămâne colorat și pe harta mare. Fără județ (relief/orașe) = nimic. */
+function mapFeedback(county, isCorrect) {
+  const box = $("feedback-map");
+  if (!box) return;
+  if (!county || typeof document.querySelector !== "function") { box.hidden = true; return; }
+  const main = document.querySelector(".map-board .ro-map");
+  if (!main || typeof main.cloneNode !== "function") { box.hidden = true; return; }
+  if (!box.firstChild) box.appendChild(main.cloneNode(true));
+  const cls = isCorrect ? "map-good" : "map-bad";
+  for (const root of [main, box.firstChild]) {
+    if (!root || typeof root.querySelectorAll !== "function") continue;
+    root.querySelectorAll(".county.map-good, .county.map-bad")
+      .forEach((p) => p.classList.remove("map-good", "map-bad"));
+    const path = root.querySelector(`.county[data-county="${county}"]`);
+    if (path) path.classList.add(cls);
+  }
+  box.hidden = false;
 }
 
 function nextQuestion() {
@@ -1646,6 +1668,68 @@ $("end-lb-name").addEventListener("keydown", (e) => {
 /* La încărcare: încearcă globalul, cade pe local dacă nu răspunde. */
 lbRefresh().catch(() => {});
 
+
+/* ---------- Temă deschis / închis / auto ---------- */
+// Preferința se salvează; scriptul inline din <head> o aplică înainte de
+// primul paint (fără flash). Aici doar comutăm și ținem butoanele la zi.
+const THEME_KEY = "geoquiz-romania-theme";
+
+function themeNormalize(pref) {
+  return ["light", "dark", "auto"].includes(pref) ? pref : "auto";
+}
+function themeResolve(pref, systemDark) {
+  pref = themeNormalize(pref);
+  return pref === "auto" ? (systemDark ? "dark" : "light") : pref;
+}
+function themeSystemDark() {
+  return typeof matchMedia === "function" &&
+    matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function themeApply(pref) {
+  pref = themeNormalize(pref);
+  const resolved = themeResolve(pref, themeSystemDark());
+  const root = document.documentElement;
+  if (root && root.dataset) {
+    root.dataset.theme = resolved;
+    root.dataset.themePref = pref;
+  }
+  if (typeof document.querySelectorAll === "function") {
+    document.querySelectorAll(".theme-btn").forEach((btn) => {
+      const active = btn.dataset && btn.dataset.themePref === pref;
+      btn.classList.toggle("theme-active", !!active);
+      btn.setAttribute("aria-pressed", String(!!active));
+    });
+  }
+  const meta = typeof document.querySelector === "function"
+    ? document.querySelector('meta[name="theme-color"]') : null;
+  if (meta && meta.setAttribute) {
+    meta.setAttribute("content", resolved === "dark" ? "#0b1220" : "#f6f1e7");
+  }
+  return resolved;
+}
+function themeInitialPref() {
+  try { return themeNormalize(localStorage.getItem(THEME_KEY)); }
+  catch { return "auto"; }
+}
+if (typeof document.querySelectorAll === "function") {
+  document.querySelectorAll(".theme-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pref = themeNormalize(btn.dataset && btn.dataset.themePref);
+      try { localStorage.setItem(THEME_KEY, pref); } catch { /* ignorăm */ }
+      themeApply(pref);
+    });
+  });
+}
+if (typeof matchMedia === "function") {
+  const mq = matchMedia("(prefers-color-scheme: dark)");
+  const onSystemChange = () => {
+    if (themeInitialPref() === "auto") themeApply("auto");
+  };
+  if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
+  else if (mq.addListener) mq.addListener(onSystemChange);
+}
+themeApply(themeInitialPref());
+
 /* ---------- Ediția de Crăciun ---------- */
 
 // Pornită automat în decembrie și primele zile din ianuarie; butonul din
@@ -1689,18 +1773,18 @@ function xmasStartSnow() {
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Densitate modestă, plafonată: lin pe mobil, fără să mănânce bateria.
-    const count = Math.min(42, Math.max(18, Math.round(width / 34)));
+    const count = Math.min(110, Math.max(50, Math.round(width / 14)));
     flakes = Array.from({ length: count }, () => {
       const depth = Math.random(); // 0 = departe (mic, lent, palid), 1 = aproape
       return {
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 0.6 + depth * 0.9,
+        r: 1.1 + depth * 2.1,
         speed: 10 + depth * 26,              // px/s, cădere lină
         sway: 6 + Math.random() * 14,        // px, legănare laterală
         phase: Math.random() * Math.PI * 2,
         swaySpeed: 0.25 + Math.random() * 0.35,
-        alpha: 0.15 + depth * 0.35,
+        alpha: 0.45 + depth * 0.5,
       };
     });
   }
@@ -1710,7 +1794,11 @@ function xmasStartSnow() {
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = "#a9bfd8";
+    const dark = document.documentElement &&
+      document.documentElement.dataset.theme === "dark";
+    ctx.fillStyle = dark ? "#ffffff" : "#7d9cc4";
+    ctx.shadowColor = dark ? "rgba(255,255,255,0.9)" : "rgba(90,120,170,0.45)";
+    ctx.shadowBlur = dark ? 7 : 3;
     for (const f of flakes) {
       f.y += f.speed * dt;
       f.x += 3.5 * dt; // vânt ușor
@@ -1776,6 +1864,6 @@ if (typeof module !== "undefined" && module.exports) {
     mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace,
     mpJoinRoom, mpCreateRoom, mpUniqueName, mpSanitizePlayers, renderPodium,
     lbClampEntry, lbLoadLocal, lbSaveLocal, lbSort, lbOnGameEnd, lbRefresh, lbCategory, lbOnMultiplayerEnd, lbSetTab, lbRender,
-    xmasDefaultForDate, xmasInitialEnabled,
+    xmasDefaultForDate, xmasInitialEnabled, themeNormalize, themeResolve, themeApply, mapFeedback,
   });
 }
