@@ -601,3 +601,110 @@ body.xmas .mode-card:nth-child(2) { border-left-color: var(--pine-bright); }
   .map-board .compass { width: 48px; height: 48px; top: 10px; right: 10px; }
   .difficulty-btn small { font-size: 0.68rem; }
 }
+
+/* ---------- Redesign matur: joc de societate premium ----------
+   Masă închisă cu ramă fină, planșă de hartă pergament (contrast real
+   pentru regiuni), panouri bleumarin cu chenar dublu și accent propriu,
+   tipografie ierarhizată. Fără gradiente, fără glow, fără decor generic.
+   LED-urile de Crăciun și ninsoarea subtilă rămân, cum au fost cerute. */
+
+body { background-color: #0a0e17; }
+body::after {
+  content: ""; position: fixed; inset: 14px; pointer-events: none; z-index: 1;
+  border: 1px solid rgba(201, 162, 39, 0.22);
+  outline: 1px solid rgba(232, 220, 192, 0.07); outline-offset: 5px;
+}
+.app { max-width: 1480px; padding: 34px 40px 48px; }
+
+/* Header mai așezat, mai puțin strigător */
+.banner { padding: 14px 44px; }
+.banner h1 { font-size: clamp(1.9rem, 4.6vw, 3rem); letter-spacing: 0.16em; }
+.tagline { font-size: 1.04rem; max-width: 780px; }
+.section-title { font-size: 1.08rem; letter-spacing: 0.24em; }
+
+/* Layout care umple ecranul: hartă mare + coloană campanii,
+   multiplayer și clasament unul lângă altul pe desktop */
+@media (min-width: 900px) {
+  .board-layout { grid-template-columns: minmax(0, 1.85fr) minmax(380px, 1fr); gap: 30px; }
+}
+@media (min-width: 1100px) {
+  #screen-start { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+  #screen-start .board-layout { grid-column: 1 / -1; }
+  #screen-start .mp-section, #screen-start .hof-section { margin-top: 0; height: 100%; }
+}
+
+/* Planșa hărții: pergament, ca o hartă tipărită pe masă */
+.map-board {
+  background-color: #ece0c4;
+  border: 1px solid #8a7648; outline: 1px solid rgba(0,0,0,0.65);
+  box-shadow: inset 0 0 0 5px #ece0c4, inset 0 0 0 6px rgba(122, 96, 48, 0.55), 0 6px 0 rgba(0,0,0,0.55);
+  padding: 22px 20px 12px;
+}
+.map-board::before, .map-board::after { border-color: #7a6030; }
+.map-board figcaption { color: #4a3d22; font-size: 1rem; }
+.map-coords { color: rgba(74, 61, 34, 0.75); }
+.ro-map { filter: drop-shadow(0 2px 0 rgba(74, 61, 34, 0.35)); }
+.ro-map path:hover { fill-opacity: 1; stroke: #1d2436; stroke-opacity: 0.9; stroke-width: 1.8; }
+.region-borders path {
+  fill: none; stroke: #1d2436; stroke-width: 2.7;
+  stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+}
+.capital-marker { fill: #e6c34a; stroke: #1d2436; stroke-width: 1.6; pointer-events: none; }
+.ro-map .region-label {
+  fill: #fff8e6; stroke: rgba(20, 24, 38, 0.6); stroke-width: 3.2;
+  letter-spacing: 0.14em;
+}
+.ro-map .label-xl { font-size: 21px; }
+.ro-map .label-lg { font-size: 19px; }
+.ro-map .label-md { font-size: 17px; }
+.ro-map .label-sm { font-size: 15px; letter-spacing: 0.12em; }
+.ro-map .label-xs { font-size: 13.5px; letter-spacing: 0.1em; }
+.map-board .compass { width: 58px; height: 58px; top: 16px; right: 16px; opacity: 1; }
+.compass-ring { fill: rgba(236, 224, 196, 0.92); stroke: rgba(74, 61, 34, 0.7); }
+.compass-ring-inner { stroke: rgba(74, 61, 34, 0.35); }
+.compass-point { fill: rgba(74, 61, 34, 0.65); }
+.compass-letter { fill: #4a3d22; }
+
+/* Panouri cu identitate: accent propriu, umbre dure, fără halo */
+.panel, .mp-section, .hof-section {
+  background: #141b30;
+  box-shadow: inset 0 0 0 4px rgba(10,14,23,0.6), inset 0 0 0 5px var(--line-soft), 0 6px 0 rgba(0,0,0,0.55);
+}
+.mp-section { border-top: 4px solid var(--crimson); }
+.hof-section { border-top: 4px solid var(--gold); }
+.mode-card {
+  background: #161f38; padding: 16px 18px 16px 16px;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.5);
+}
+.mode-card:hover, .mode-card:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 rgba(0,0,0,0.5);
+}
+.mode-card--mix { background: #1a2444; }
+.mode-title { font-size: 1.16rem; }
+.mode-desc { font-size: 0.92rem; line-height: 1.45; }
+.intro { font-size: 0.98rem; }
+.btn-primary { box-shadow: 0 5px 0 #6e580e; }
+.btn-primary:hover:not(:disabled), .btn-primary:focus-visible { box-shadow: 0 7px 0 #6e580e; }
+.btn-secondary { box-shadow: 0 5px 0 #0d2247; }
+.btn-secondary:hover, .btn-secondary:focus-visible { box-shadow: 0 7px 0 #0d2247; }
+.difficulty-btn[data-difficulty="greu"].difficulty-active { background: #8f1d26; }
+.lb-fill { background: var(--gold); }
+.answer-btn { background: #182242; }
+.question-text { font-size: clamp(1.55rem, 4vw, 2.15rem); }
+
+/* Crăciun: decorul rămâne, dar mai integrat (căciulă mai mică) */
+.xmas-hat { width: 58px; top: 10px; }
+.xmas-ribbon { font-size: 0.78rem; }
+
+@media (max-width: 700px) {
+  body::after { inset: 6px; }
+  .app { padding: 24px 14px 36px; }
+  .map-board { padding: 14px 8px 8px; }
+  .map-board .compass { width: 44px; height: 44px; top: 10px; right: 10px; }
+  .ro-map .label-xl { font-size: 24px; }
+  .ro-map .label-lg { font-size: 22px; }
+  .ro-map .label-md { font-size: 20px; }
+  .ro-map .label-sm { font-size: 18px; }
+  .ro-map .label-xs { font-size: 16px; }
+}
