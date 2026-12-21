@@ -5,5 +5,5 @@
   "description": "GeoQuiz România — joc de geografie pentru bacalaureat. Fără build; package.json există doar pentru dependența funcției de clasament pe Netlify.",
   "name": "geoquiz-romania",
   "private": true,
-  "version": "1.4.5"
+  "version": "1.4.6"
 }

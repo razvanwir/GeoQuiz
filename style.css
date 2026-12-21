@@ -643,3 +643,36 @@ html[data-theme="dark"] .territory { background: #26355a; }
 html[data-theme="dark"] .territory-won { background: var(--good); }
 html[data-theme="dark"] .territory-lost { background: var(--bad); }
 html[data-theme="dark"] .lb-track { background: #26355a; }
+
+/* Titlu ca în v1: banner roșu heraldic, text fancy, aer românesc.
+   Doar titlul — restul designului modern rămâne neschimbat. */
+.logo-lockup.banner {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: clamp(10px, 2vw, 18px);
+  padding: clamp(10px, 2vw, 16px) clamp(30px, 6vw, 54px);
+  background: linear-gradient(180deg, #7d1019, #a31621 45%, #7d1019);
+  border: 1px solid #c9a227;
+  outline: 3px double rgba(201, 162, 39, 0.55); outline-offset: 4px;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+}
+.banner-star { color: #e6c34a; font-size: 1.1rem; }
+.brand h1.logo {
+  font-family: var(--display);
+  font-size: clamp(1.55rem, 6vw, 2.7rem); font-weight: 800;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: #f3ecd9; text-shadow: 0 2px 0 rgba(0,0,0,0.45);
+}
+.brand h1.logo .logo-main { color: #f3ecd9; font-weight: 800; letter-spacing: 0.14em; }
+.brand h1.logo .title-word {
+  color: #e6c34a; font-style: normal; font-weight: 800; letter-spacing: 0.14em;
+}
+/* Tricolor sub banner, ca în v1 (albastru-galben-roșu) */
+.brand .xmas-ribbon { margin-top: 10px; }
+.heraldic-rule { display: flex; justify-content: center; gap: 6px; margin: 14px auto 0; width: min(340px, 70%); }
+.heraldic-rule i { height: 3px; flex: 1; }
+.heraldic-rule i:nth-child(1) { background: #2456a6; }
+.heraldic-rule i:nth-child(2) { background: #e6c34a; }
+.heraldic-rule i:nth-child(3) { background: #c1272d; }
+.banner .santa-hat { width: 0.72em; top: -0.22em; right: -0.12em; }
