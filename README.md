@@ -113,14 +113,15 @@ alegerea se păstrează. Cu `prefers-reduced-motion`, ninsoarea nu pornește.
 
 ## Tehnologie
 
-HTML, CSS și JavaScript pur, fără framework-uri și fără build. Singura
-dependență externă e PeerJS (CDN), folosită doar pentru multiplayer;
+HTML, CSS și JavaScript pur, fără framework-uri și fără build. Dependențele externe sunt PeerJS (CDN, doar pentru multiplayer) și
+fontul Fraunces (Google Fonts, doar pentru titluri; offline cade pe Georgia);
 single-player merge offline, direct din `index.html`. Clasamentul global
 folosește o Netlify Function cu `@netlify/blobs` (vezi `package.json`).
 
 ```
 index.html     — structura paginii (start, joc, final, lobby, podium)
-style.css      — design curat modern: fundal cald deschis, bleumarin, accent chihlimbar
+style.css      — design curat modern: fundal cald deschis, bleumarin, accent chihlimbar,
+                 titluri Fraunces serif + sans curat, teme deschis/închis
 app.js         — banca de întrebări + logica jocului
 netlify.toml   — publish din rădăcină + folderul de funcții
 package.json   — doar dependența @netlify/blobs pentru funcție
