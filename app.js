@@ -1,7 +1,7 @@
 "use strict";
 
 /* ============================================================
-   GeoQuiz România — joc de geografie pentru bacalaureat.
+   GeoQuiz România — joc de geografie.
    Fără dependențe, fără build: deschizi index.html și joci.
    ============================================================ */
 
@@ -1370,7 +1370,9 @@ $("btn-copy-link").addEventListener("click", async () => {
 
 /* ---------- Clasamentul cuceritorilor (global + local) ---------- */
 
-// Global: Netlify Function + Blobs (vezi netlify/functions/leaderboard.mjs).
+// Global: funcție serverless + stocare cheie-valoare
+// (Netlify: netlify/functions/leaderboard.mjs + Blobs;
+//  Cloudflare Pages: functions/api/leaderboard.js + Workers KV).
 // Dacă API-ul nu răspunde (fișier local, GitHub Pages, offline), arătăm
 // clasamentul local din localStorage: cel mai bun scor per nume, pe dispozitiv.
 const LB_API = "/api/leaderboard";

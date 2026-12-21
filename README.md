@@ -2,11 +2,11 @@
 
 # GeoQuiz România — Cucerirea hărții
 
-> Joc de geografie pentru bacalaureat, ca un joc de societate de cucerire.
+> Joc de geografie, ca un joc de societate de cucerire.
 
 **Joacă online:** https://razvanwir-geoquiz.pages.dev/
 
-Joc de geografie pentru bacalaureat, ca un joc de societate de cucerire:
+Joc de geografie, ca un joc de societate de cucerire:
 harta României împărțită în regiuni istorice, cu reședințele de județ
 marcate pe hartă (punct + etichetă, coordonate reale) —
 județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
@@ -149,8 +149,8 @@ cade pe clasamentul local.
 
 ## De ce
 
-Construit pentru pregătirea bacalaureatului la geografie (profil uman) —
-pentru că harta României se învață mai ușor jucându-te decât tocind.
+Construit pentru că harta României se învață mai ușor jucându-te
+decât tocind.
 
 ## Licență
 

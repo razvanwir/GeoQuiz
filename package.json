@@ -2,7 +2,7 @@
   "dependencies": {
     "@netlify/blobs": "^7.0.0"
   },
-  "description": "GeoQuiz România — joc de geografie pentru bacalaureat. Fără build; package.json există doar pentru dependența funcției de clasament pe Netlify.",
+  "description": "GeoQuiz România — joc de geografie. Fără build; package.json există doar pentru dependența funcției de clasament pe Netlify.",
   "name": "geoquiz-romania",
   "private": true,
   "version": "1.4.7"

@@ -12,7 +12,7 @@
 // Stocare: un singur blob JSON ("entries") în store-ul
 // "geoquiz-leaderboard", păstrat la top 100 per categorie (solo/multiplayer),
 // ca o categorie să n-o împingă afară pe cealaltă. Citire-modificare-scriere
-// fără tranzacții: la traficul unui joc de bac, o coliziune rară între
+// fără tranzacții: la traficul unui joc mic, o coliziune rară între
 // două trimiteri simultane e acceptabilă (cel mult se pierde o intrare).
 //
 // @netlify/blobs e importat dinamic, ca fișierul să poată fi încărcat
