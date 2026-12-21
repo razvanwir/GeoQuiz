@@ -93,8 +93,9 @@ mediu 100–150, greu 150–200 per răspuns corect).
 ## Ediția de Crăciun
 
 În decembrie și primele zile din ianuarie jocul poartă haine de sărbătoare:
-ninsoare fină, luminițe stock cu twinkle sus și insigna
-„Ediția de Crăciun". Se poate opri/porni oricând din butonul din subsol;
+ninsoare fină, luminițe stock cu twinkle pe toată lățimea sus, căciulă de
+Moș pe titlu și insigna „Ediția de Crăciun". Se poate opri/porni oricând
+din butonul din antet;
 alegerea se păstrează. Cu `prefers-reduced-motion`, ninsoarea nu pornește.
 
 ## Ce conține

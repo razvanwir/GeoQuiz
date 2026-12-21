@@ -37,6 +37,7 @@ html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
+  overflow-x: clip;
   min-height: 100vh;
   font-family: var(--sans);
   color: var(--ink);
@@ -58,6 +59,14 @@ body {
   letter-spacing: -0.02em; line-height: 1;
 }
 .brand h1 span { color: var(--accent-dark); }
+.title-word { position: relative; display: inline-block; }
+.santa-hat {
+  position: absolute; width: 1.18em; height: auto;
+  top: -0.54em; right: -0.36em;
+  transform: rotate(14deg); transform-origin: 30% 90%;
+  filter: drop-shadow(0 2px 3px rgba(22, 35, 63, 0.28));
+  pointer-events: none;
+}
 .tagline { margin: 10px auto 0; max-width: 640px; text-wrap: balance; color: var(--ink-soft); font-size: 1.02rem; line-height: 1.5; }
 .xmas-ribbon {
   padding: 5px 13px; border-radius: 999px;
@@ -439,38 +448,38 @@ body.xmas .xmas-ribbon { display: inline-block !important; }
 
 .snow-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 
-/* Instalația originală, mai fină: becuri-lacrimă pe fir drept, twinkle decalat. */
+/* Instalația stock de la portofoliu: 48 de puncte luminoase pe toată
+   lățimea ecranului, glow + twinkle decalat. Banda închisă o ține
+   vizibilă și pe fundalul deschis. */
 .xmas-lights {
-  position: relative; max-width: 680px; height: 30px;
-  margin: 0 auto 10px; pointer-events: none;
-  display: flex; justify-content: space-between; padding: 0 8px;
-}
-.xmas-lights::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 3px;
-  border-top: 2px solid #b9c8b2;
+  position: relative; width: 100vw; height: 26px;
+  margin: -26px 0 24px calc(50% - 50vw); pointer-events: none;
+  display: flex; align-items: center; justify-content: space-around;
+  padding: 0 6px; overflow: hidden;
+  background: #101c33;
+  box-shadow: 0 8px 22px rgba(16, 28, 51, 0.28);
 }
 .xmas-lights span {
-  position: relative; flex: 0 0 auto; width: 10px; height: 14px; margin-top: 8px;
-  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%;
   background: #f5c04e; color: #f5c04e;
-  box-shadow: 0 0 8px 1px currentColor;
+  box-shadow: 0 0 9px 2px currentColor;
   animation: xmas-twinkle 3.6s ease-in-out infinite;
 }
-.xmas-lights span::before {
-  content: ""; position: absolute; left: 50%; top: -7px;
-  width: 5px; height: 6px; margin-left: -2.5px;
-  background: #7d9b84; border-radius: 1px;
-}
-.xmas-lights span:nth-child(5n+1) { background: #e05a4e; color: #e05a4e; }
-.xmas-lights span:nth-child(5n+2) { background: #f5c04e; color: #f5c04e; animation-delay: -0.7s; }
-.xmas-lights span:nth-child(5n+3) { background: #5fbf77; color: #5fbf77; animation-delay: -1.4s; }
-.xmas-lights span:nth-child(5n+4) { background: #5b8def; color: #5b8def; animation-delay: -2.1s; }
-.xmas-lights span:nth-child(5n)   { background: #e88bb0; color: #e88bb0; animation-delay: -2.8s; }
+.xmas-lights span:nth-child(5n+1) { background: #ff5546; color: #ff5546; }
+.xmas-lights span:nth-child(5n+2) { background: #ffc21f; color: #ffc21f; animation-delay: -0.7s; }
+.xmas-lights span:nth-child(5n+3) { background: #35d96f; color: #35d96f; animation-delay: -1.4s; }
+.xmas-lights span:nth-child(5n+4) { background: #4d94ff; color: #4d94ff; animation-delay: -2.1s; }
+.xmas-lights span:nth-child(5n)   { background: #ff7ab5; color: #ff7ab5; animation-delay: -2.8s; }
 .xmas-lights span:nth-child(3n) { animation-duration: 4.4s; }
 .xmas-lights span:nth-child(4n) { animation-duration: 3.1s; }
+.xmas-lights span:nth-child(7n) { animation-duration: 2.8s; }
 @keyframes xmas-twinkle {
-  0%, 100% { opacity: 0.55; filter: brightness(0.88); }
-  50% { opacity: 1; filter: brightness(1.12); }
+  0%, 100% { opacity: 0.45; transform: scale(0.82); }
+  50% { opacity: 1; transform: scale(1.14); }
+}
+@media (max-width: 640px) {
+  .xmas-lights span:nth-child(even) { display: none; }
+  .santa-hat { width: 1.02em; top: -0.48em; right: -0.3em; }
 }
 
 .xmas-toggle {
@@ -516,28 +525,6 @@ body.xmas .xmas-ribbon { display: inline-block !important; }
 .theme-btn:hover { color: var(--ink); }
 .theme-btn.theme-active { background: var(--primary-bg); color: var(--primary-ink); }
 .header-controls .xmas-toggle { margin-top: 0; }
-
-/* ---------- LED-uri stock, vizibile: bandă închisă sus, becuri mari ---------- */
-.xmas-lights {
-  max-width: none; height: 46px; margin: 0 0 18px; padding: 0 18px;
-  background: #101c33; border-radius: 16px;
-  box-shadow: 0 8px 22px rgba(16, 28, 51, 0.28);
-}
-.xmas-lights::before { top: 10px; left: 14px; right: 14px; border-top: 2px solid #2c3d5f; }
-.xmas-lights span {
-  width: 15px; height: 21px; margin-top: 15px;
-  box-shadow: 0 0 14px 3px currentColor;
-}
-.xmas-lights span::before { top: -9px; width: 7px; height: 8px; margin-left: -3.5px; background: #3d5a45; }
-.xmas-lights span:nth-child(5n+1) { background: #ff4b3e; color: #ff4b3e; }
-.xmas-lights span:nth-child(5n+2) { background: #ffc21f; color: #ffc21f; }
-.xmas-lights span:nth-child(5n+3) { background: #2ee06f; color: #2ee06f; }
-.xmas-lights span:nth-child(5n+4) { background: #3e8bff; color: #3e8bff; }
-.xmas-lights span:nth-child(5n)   { background: #ff6fb3; color: #ff6fb3; }
-@media (max-width: 640px) {
-  .xmas-lights { padding: 0 8px; }
-  .xmas-lights span { width: 11px; height: 16px; }
-}
 
 /* ---------- Dark mode: bleumarin închis, același accent chihlimbar ---------- */
 html[data-theme="dark"] {
@@ -590,7 +577,7 @@ html[data-theme="dark"] .region-oltenia { fill: #c98a4e; }
 html[data-theme="dark"] .region-maramures { fill: #c2a047; }
 html[data-theme="dark"] .region-bucovina { fill: #8a9455; }
 html[data-theme="dark"] .xmas-lights { background: #060b16; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.6); }
-html[data-theme="dark"] .xmas-lights span { box-shadow: 0 0 20px 5px currentColor; }
+html[data-theme="dark"] .xmas-lights span { box-shadow: 0 0 13px 3px currentColor; }
 html[data-theme="dark"] .hof-rank-2 .lb-pos { background: #3a4a6e; color: #eef2fa; }
 html[data-theme="dark"] .hof-rank-3 .lb-pos { background: #6e5230; color: #ffe9c9; }
 html[data-theme="dark"] .territory { background: #26355a; }
