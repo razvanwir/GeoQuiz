@@ -137,6 +137,22 @@ check("blob corupt -> clasament gol, fără crash",
 res = await get(createHandler(async () => null));
 check("fără stocare -> 503", res.status === 503);
 
+
+/* Dificultăți: moduri cu sufix + punctaj valid per dificultate */
+check("mod greu valid cu punctaj 150–200 per corect",
+  !validateEntry({ name: "Razvan", score: 2000, mode: "mix-greu", correct: 10, total: 10 }).error &&
+  !validateEntry({ name: "Razvan", score: 1500, mode: "mp-judete-greu", correct: 10, total: 10 }).error);
+check("scor de greu trimis ca mediu e respins (peste plafon)",
+  Boolean(validateEntry({ name: "Razvan", score: 2000, mode: "mix", correct: 10, total: 10 }).error));
+check("scor sub baza de greu e respins",
+  Boolean(validateEntry({ name: "Razvan", score: 1000, mode: "mix-greu", correct: 10, total: 10 }).error));
+check("mod ușor valid până la 120 per corect, peste respins",
+  !validateEntry({ name: "Razvan", score: 1200, mode: "mix-usor", correct: 10, total: 10 }).error &&
+  Boolean(validateEntry({ name: "Razvan", score: 1500, mode: "mix-usor", correct: 10, total: 10 }).error));
+check("sufix de dificultate inventat e respins",
+  Boolean(validateEntry({ name: "Razvan", score: 1000, mode: "mix-extrem", correct: 10, total: 10 }).error) &&
+  Boolean(validateEntry({ name: "Razvan", score: 1000, mode: "mp-mix-extrem", correct: 10, total: 10 }).error));
+
 if (failures) {
   console.error(`\n${failures} teste au picat ❌`);
   process.exit(1);

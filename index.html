@@ -84,12 +84,39 @@
             <text x="340" y="104" class="region-label">MARAMUREȘ</text>
             <text x="580" y="135" class="region-label">BUCOVINA</text>
           </svg>
-          <figcaption>9 regiuni, 41 de județe, o singură coroană.</figcaption>
+          <svg class="compass" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="46" class="compass-ring"/>
+            <circle cx="50" cy="50" r="38" class="compass-ring compass-ring-inner"/>
+            <path class="compass-point compass-north" d="M50 6 L57 50 L50 44 L43 50 Z"/>
+            <path class="compass-point" d="M50 94 L57 50 L50 56 L43 50 Z"/>
+            <path class="compass-point" d="M6 50 L50 43 L44 50 L50 57 Z"/>
+            <path class="compass-point" d="M94 50 L50 43 L56 50 L50 57 Z"/>
+            <circle cx="50" cy="50" r="4" class="compass-hub"/>
+            <text x="50" y="20" class="compass-letter">N</text>
+          </svg>
+          <figcaption>9 regiuni, 41 de județe, o singură coroană.
+            <span class="map-scale" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="map-coords">45°56′N · 24°59′E</span>
+          </figcaption>
         </figure>
 
         <div class="campaign-column">
           <h2 class="section-title"><span>Alege campania</span></h2>
-          <p class="intro">10 întrebări, 15 secunde fiecare. Răspuns rapid = puncte bonus. Cucerește runda și bate-ți recordul.</p>
+          <div class="difficulty" role="group" aria-label="Alege dificultatea">
+            <span class="difficulty-label">Dificultate</span>
+            <div class="difficulty-options">
+              <button class="difficulty-btn" data-difficulty="usor" type="button" aria-pressed="false">
+                <strong>Ușor</strong><small>20s · 2 ajutoare</small>
+              </button>
+              <button class="difficulty-btn" data-difficulty="mediu" type="button" aria-pressed="true">
+                <strong>Mediu</strong><small>15s · 1 ajutor</small>
+              </button>
+              <button class="difficulty-btn" data-difficulty="greu" type="button" aria-pressed="false">
+                <strong>Greu</strong><small>8s · punctaj mare</small>
+              </button>
+            </div>
+          </div>
+          <p class="intro" id="intro-line">10 întrebări, 15 secunde fiecare, dificultate medie. Răspuns rapid = puncte bonus, ai 1 ajutor 50/50. Cucerește runda și bate-ți recordul.</p>
 
           <div class="modes" role="group" aria-label="Alege modul de joc">
             <button class="mode-card" data-mode="judete" type="button">
@@ -189,6 +216,10 @@
           <div class="timer-track" aria-hidden="true">
             <div id="timer-bar" class="timer-bar"></div>
           </div>
+          <div class="game-tools">
+            <div id="territories" class="territories" aria-hidden="true"></div>
+            <button id="btn-lifeline" class="btn-lifeline" type="button">Ajutorul curții 50/50</button>
+          </div>
 
           <p id="question-category" class="question-category"></p>
           <h2 id="question-text" class="question-text"></h2>
@@ -232,6 +263,10 @@
         </div>
 
         <p id="end-record" class="end-record" hidden>Record nou! Ai bătut scorul tău cel mai bun.</p>
+        <div id="end-review" class="end-review" hidden>
+          <h3 class="review-title">Cronica campaniei — ce ai greșit</h3>
+          <ul id="end-review-list" class="review-list"></ul>
+        </div>
         <p id="highscore-end" class="highscore" hidden></p>
 
         <div id="end-leaderboard" class="end-leaderboard">
@@ -274,6 +309,12 @@
             <option value="judete">Județe &amp; reședințe</option>
             <option value="relief">Relief &amp; râuri</option>
             <option value="orase">Orașe</option>
+          </select>
+          <label class="mp-label" for="lobby-difficulty">Dificultate (aceeași pentru toți)</label>
+          <select id="lobby-difficulty" class="mp-input">
+            <option value="usor">Ușor — 20s, 2 ajutoare</option>
+            <option value="mediu" selected>Mediu — 15s, 1 ajutor</option>
+            <option value="greu">Greu — 8s, punctaj mare, fără ajutor</option>
           </select>
           <button id="btn-start-race" class="btn-primary btn-start-race" type="button">Start cursa pentru coroană</button>
         </div>

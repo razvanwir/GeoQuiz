@@ -71,6 +71,8 @@ const {
   startGame, showQuestion, answer, nextQuestion,
   mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace, mpJoinRoom, renderPodium,
   lbClampEntry, lbLoadLocal, lbSaveLocal, lbOnGameEnd, lbCategory, lbOnMultiplayerEnd, lbSetTab, lbRender,
+  DIFFICULTIES, difficultyConfig, normalizeDifficulty, lbModeFor,
+  COUNTY_REGION, countyDistractors, useLifeline, setDifficulty,
   xmasDefaultForDate, xmasInitialEnabled,
 } = app;
 const $ = (id) => document.getElementById(id);
@@ -387,6 +389,78 @@ store.set("geoquiz-romania-xmas", "off");
 check("alegerea salvată bate sezonul (off)", xmasInitialEnabled() === false);
 store.set("geoquiz-romania-xmas", "on");
 check("alegerea salvată bate sezonul (on)", xmasInitialEnabled() === true);
+store.clear();
+
+
+/* ---------- Dificultăți ---------- */
+check("dificultăți: timer/punctaj/ajutoare diferite, mediu e implicitul vechi",
+  DIFFICULTIES.usor.time === 20 && DIFFICULTIES.mediu.time === 15 &&
+  DIFFICULTIES.greu.time === 8 &&
+  DIFFICULTIES.usor.base + DIFFICULTIES.usor.bonus === 120 &&
+  DIFFICULTIES.mediu.base + DIFFICULTIES.mediu.bonus === 150 &&
+  DIFFICULTIES.greu.base === 150 && DIFFICULTIES.greu.base + DIFFICULTIES.greu.bonus === 200 &&
+  DIFFICULTIES.usor.lifelines === 2 && DIFFICULTIES.greu.lifelines === 0);
+check("dificultate invalidă cade pe mediu",
+  normalizeDifficulty("extrema") === "mediu" && normalizeDifficulty(undefined) === "mediu" &&
+  difficultyConfig("greu").time === 8);
+check("modul de clasament: mediu fără sufix (compatibil), ușor/greu cu sufix",
+  lbModeFor("mix", "mediu") === "mix" && lbModeFor("mix", "usor") === "mix-usor" &&
+  lbModeFor("judete", "greu") === "judete-greu");
+check("fiecare județ are regiune istorică",
+  COUNTIES.every(([c]) => typeof COUNTY_REGION[c] === "string" && COUNTY_REGION[c].length > 2));
+check("greu: variantele greșite vin din aceeași regiune când se poate",
+  (() => {
+    // Muntenia are 10 județe: pe greu, toți cei 3 distractori sunt munteni.
+    const d = countyDistractors("Prahova", mulberry32(5), "greu");
+    return d.length === 3 && d.every(([c]) => COUNTY_REGION[c] === "Muntenia");
+  })());
+check("ușor: variantele greșite vin din alte regiuni",
+  (() => {
+    const d = countyDistractors("Prahova", mulberry32(5), "usor");
+    return d.length === 3 && d.every(([c]) => COUNTY_REGION[c] !== "Muntenia");
+  })());
+check("runde pe fiecare dificultate: 10 întrebări valide, deterministe cu seed",
+  ["usor", "mediu", "greu"].every((diff) =>
+    ["judete", "mix"].every((mode) => {
+      const a = buildRound(mode, mulberry32(99), diff);
+      const b = buildRound(mode, mulberry32(99), diff);
+      return a.length === ROUND_LENGTH &&
+        JSON.stringify(a) === JSON.stringify(b) &&
+        a.every((q) => q.options.length === 4 && q.options.includes(q.correct));
+    })));
+check("clamp clasament respectă plafonul dificultății",
+  lbClampEntry({ name: "Ion", score: 999999, mode: "mix-greu", correct: 10, total: 10 }).score === 2000 &&
+  lbClampEntry({ name: "Ion", score: 999999, mode: "mix-usor", correct: 10, total: 10 }).score === 1200 &&
+  lbClampEntry({ name: "Ion", score: 999999, mode: "mp-mix-greu", correct: 10, total: 10 }).mode === "mp-mix-greu");
+
+/* Flux complet pe greu: punctaj 150–200, fără ajutor */
+state.multiplayer = false;
+startGame("judete", 123, "greu");
+check("greu: rundă pornită fără ajutoare, timer de 8s în HUD",
+  state.difficulty === "greu" && state.lifelines === 0 &&
+  String($("hud-time").textContent) === "8");
+useLifeline();
+check("greu: ajutorul 50/50 nu face nimic",
+  [...$("answers").children].every((b) => !b.disabled));
+answer(state.questions[0].correct, null);
+check("greu: răspuns corect valorează 150–200",
+  state.score >= 150 && state.score <= 200 && state.results[0] === true);
+
+/* Flux pe ușor: 2 ajutoare, 50/50 scoate două variante greșite */
+startGame("judete", 123, "usor");
+check("ușor: 2 ajutoare, timer de 20s", state.lifelines === 2);
+useLifeline();
+check("50/50: două variante greșite eliminate, corectul rămâne activ",
+  [...$("answers").children].filter((b) => b.disabled).length === 2 &&
+  [...$("answers").children].some((b) =>
+    !b.disabled && b.lastChild.textContent === state.questions[0].correct) &&
+  state.lifelines === 1);
+answer("răspuns greșit sigur", null);
+check("greșeala intră în cronica campaniei și în teritorii",
+  state.review.length === 1 && state.results[0] === false &&
+  state.review[0].correct === state.questions[0].correct);
+setDifficulty("mediu");
+check("setDifficulty salvează alegerea", store.get("geoquiz-romania-difficulty") === "mediu");
 store.clear();
 
 console.log(failures === 0 ? "\nToate testele funcționale au trecut 🏁" : `\n${failures} teste au picat`);

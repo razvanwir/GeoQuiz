@@ -4,7 +4,8 @@
 //   GET  /api/leaderboard   -> { entries: [...] }  (top 50 solo + top 50 multiplayer)
 //   POST /api/leaderboard   -> { rank, entry, entries }
 //        body JSON: { name, score, mode, correct, total }
-//        mode: judete|relief|orase|mix|quiz (solo) sau mp-<mod> (multiplayer);
+//        mode: judete|relief|orase|mix|quiz (solo, mediu), cu sufix
+//        -usor/-greu pentru celelalte dificultăți, sau mp-<mod> (multiplayer);
 //        rank e locul în categoria lui (solo / multiplayer), nu global.
 //   (aceeași funcție răspunde și la /.netlify/functions/leaderboard)
 //
@@ -27,7 +28,20 @@ const MAX_STORED = 100;
 const MAX_RETURNED = 50;
 const MAX_BODY_BYTES = 2048;
 const BASE_MODES = ["judete", "relief", "orase", "mix", "quiz"];
-const MODES = new Set([...BASE_MODES, ...BASE_MODES.map((m) => `mp-${m}`)]);
+/* Dificultatea e sufix pe mod: fără sufix = mediu (intrările vechi rămân
+   valide), -usor / -greu pentru celelalte. Punctajul valid per răspuns
+   corect depinde de dificultate, ca în joc. */
+const SCORE_RANGE = { usor: [100, 120], mediu: [100, 150], greu: [150, 200] };
+const DIFFICULTY_SUFFIXES = ["", "-usor", "-greu"];
+const MODES = new Set(
+  BASE_MODES.flatMap((m) =>
+    DIFFICULTY_SUFFIXES.flatMap((suffix) => [`${m}${suffix}`, `mp-${m}${suffix}`])),
+);
+export function modeDifficulty(mode) {
+  if (typeof mode === "string" && mode.endsWith("-usor")) return "usor";
+  if (typeof mode === "string" && mode.endsWith("-greu")) return "greu";
+  return "mediu";
+}
 
 export function entryCategory(mode) {
   return typeof mode === "string" && mode.startsWith("mp-") ? "multiplayer" : "solo";
@@ -84,13 +98,14 @@ export function validateEntry(raw) {
     return { error: "Numărul de răspunsuri corecte e invalid." };
   }
 
-  // Scor: în joc, fiecare răspuns corect valorează 100 + bonus de timp
-  // 0–50, deci scorul real e între correct*100 și correct*150
-  // (max. 1500 la 10/10). Orice altceva nu poate veni dintr-o rundă reală.
+  // Scor: fiecare răspuns corect valorează base + bonus de timp, după
+  // dificultate (ușor 100–120, mediu 100–150, greu 150–200). Orice altceva
+  // nu poate veni dintr-o rundă reală.
+  const [minPerCorrect, maxPerCorrect] = SCORE_RANGE[modeDifficulty(raw.mode)];
   if (
     !Number.isInteger(raw.score) ||
-    raw.score < raw.correct * 100 ||
-    raw.score > raw.correct * 150
+    raw.score < raw.correct * minPerCorrect ||
+    raw.score > raw.correct * maxPerCorrect
   ) {
     return { error: "Scorul nu corespunde răspunsurilor corecte." };
   }

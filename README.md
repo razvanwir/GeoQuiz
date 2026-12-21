@@ -13,12 +13,24 @@ județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
 
 ## Cum se joacă
 
-1. Alegi un mod: **Județe & reședințe**, **Relief & râuri**, **Orașe** sau **Mix total**.
-2. Ai **15 secunde** pentru fiecare întrebare și 4 variante de răspuns.
-3. Răspunsul corect îți aduce 100 de puncte + bonus de viteză (până la 50).
-4. Ține seria aprinsă și află, după fiecare întrebare, un fapt scurt
-   care te ajută să reții răspunsul.
-5. La final vezi scorul, acuratețea și cel mai bun streak. Recordul se
+1. Alegi dificultatea și un mod: **Județe & reședințe**, **Relief & râuri**,
+   **Orașe** sau **Mix total**.
+2. Fiecare întrebare are 4 variante și cronometru, după dificultate:
+
+   | Dificultate | Timp | Puncte per corect | Ajutor 50/50 | Variantele greșite |
+   |---|---|---|---|---|
+   | Ușor | 20s | 100 + bonus până la 20 | 2 | din alte regiuni |
+   | Mediu | 15s | 100 + bonus până la 50 | 1 | aleatorii |
+   | Greu | 8s | 150 + bonus până la 50 | — | din aceeași regiune |
+
+   Pe greu, întrebările de județe sunt mai des inverse („orașul X e
+   reședința cărui județ?"). De la 3 răspunsuri corecte la rând primești
+   și bonus de serie (+10, în plafonul dificultății).
+3. Banda de teritorii de sub cronometru arată ce ai cucerit și ce ai
+   pierdut, întrebare cu întrebare.
+4. După fiecare răspuns afli un fapt scurt care te ajută să reții răspunsul.
+5. La final vezi scorul, acuratețea, cel mai bun streak și **cronica
+   campaniei**: întrebările greșite, cu răspunsul corect. Recordul se
    salvează automat în browser.
 
 Poți răspunde cu mouse-ul, cu degetul sau cu tastele `1`–`4`.
@@ -32,9 +44,10 @@ Poți juca în timp real cu prietenii, fără cont și fără server propriu
 1. Unul dintre voi apasă **Creează cameră** și primește un **cod de 5 litere**
    plus un link de invitație (`?room=COD`).
 2. Prietenii intră cu codul sau direct din link, își aleg un nume și apar
-   în lobby. Gazda alege modul de joc și apasă **Start cursa!**
+   în lobby. Gazda alege campania **și dificultatea** (aceeași pentru
+   toată camera) și apasă **Start cursa!**
 3. Toți primesc **aceleași 10 întrebări, în aceeași ordine** (generate dintr-un
-   seed comun), fiecare răspunde în ritmul lui, cu același timer de 15 secunde.
+   seed comun), fiecare răspunde în ritmul lui, cu același cronometru.
 4. **Clasamentul live** arată în timp real pozițiile, progresul și scorurile —
    perfect de filmat pentru un clip.
 5. La final: podium cu câștigătorul și buton de **Revanșă** în aceeași cameră.
@@ -53,7 +66,10 @@ scorul se trimite automat cu numele salvat (același ca la multiplayer);
 dacă n-ai nume încă, ți-l cere o singură dată și ți se spune pe ce loc
 ești. La finalul unei curse multiplayer fiecare jucător își trimite
 propriul scor, cu modul marcat `mp-<campanie>`, deci cele două
-clasamente nu se amestecă.
+clasamente nu se amestecă. Dificultatea e sufix pe mod (`mix-usor`,
+`mp-judete-greu`); mediu rămâne fără sufix, ca intrările vechi să rămână
+valide. Serverul validează punctajul după dificultate (ușor 100–120,
+mediu 100–150, greu 150–200 per răspuns corect).
 
 - Backend: Netlify Function (`netlify/functions/leaderboard.mjs`) +
   Netlify Blobs, fără server propriu. `GET /api/leaderboard` dă top 50

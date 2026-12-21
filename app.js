@@ -6,8 +6,31 @@
    ============================================================ */
 
 const ROUND_LENGTH = 10;
-const TIME_PER_QUESTION = 15; // secunde
+const TIME_PER_QUESTION = 15; // secunde, dificultatea medie (implicită)
 const HIGHSCORE_KEY = "geoquiz-romania-highscore";
+const DIFFICULTY_KEY = "geoquiz-romania-difficulty";
+
+/* Dificultăți: timer, punctaj, ajutor 50/50 și cât de „aproape" sunt
+   variantele greșite la județe (aceeași regiune = mai greu de eliminat).
+   Punctajul per răspuns corect rămâne între base și base+bonus, ca
+   validarea din clasament să poată verifica scorul per dificultate. */
+const DIFFICULTIES = {
+  usor:  { label: "Ușor",  time: 20, base: 100, bonus: 20, reverse: 0.2,  lifelines: 2 },
+  mediu: { label: "Mediu", time: 15, base: 100, bonus: 50, reverse: 0.35, lifelines: 1 },
+  greu:  { label: "Greu",  time: 8,  base: 150, bonus: 50, reverse: 0.55, lifelines: 0 },
+};
+function difficultyConfig(difficulty) {
+  return DIFFICULTIES[difficulty] || DIFFICULTIES.mediu;
+}
+function normalizeDifficulty(difficulty) {
+  return Object.hasOwn(DIFFICULTIES, difficulty) ? difficulty : "mediu";
+}
+/* Modul din clasament: mediu rămâne fără sufix (compatibil cu intrările
+   vechi), ușor/greu primesc sufix, ca scorurile să nu se amestece. */
+function lbModeFor(mode, difficulty) {
+  const d = normalizeDifficulty(difficulty);
+  return d === "mediu" ? mode : `${mode}-${d}`;
+}
 
 /* ---------- Date: județe și reședințe (41 + București) ---------- */
 
@@ -66,6 +89,27 @@ const COUNTY_FACTS = {
   Cluj: "Cluj-Napoca e considerat capitala neoficială a Transilvaniei.",
   Iași: "Iașiul e fosta capitală a Moldovei și un mare centru universitar.",
   Timiș: "Timișoara a fost Capitală Europeană a Culturii în 2023.",
+};
+
+/* Regiunea istorică a fiecărui județ (aceleași 9 regiuni ca pe hartă).
+   Folosită la dificultăți: pe greu variantele greșite vin din aceeași
+   regiune, pe ușor din regiuni diferite. */
+const COUNTY_REGION = {
+  Alba: "Transilvania", "Bistrița-Năsăud": "Transilvania", Brașov: "Transilvania",
+  Cluj: "Transilvania", Covasna: "Transilvania", Harghita: "Transilvania",
+  Hunedoara: "Transilvania", Mureș: "Transilvania", Sibiu: "Transilvania",
+  Arad: "Banat", "Caraș-Severin": "Banat", Timiș: "Banat",
+  Bihor: "Crișana", Sălaj: "Crișana",
+  Maramureș: "Maramureș", "Satu Mare": "Maramureș",
+  Suceava: "Bucovina",
+  Bacău: "Moldova", Botoșani: "Moldova", Galați: "Moldova", Iași: "Moldova",
+  Neamț: "Moldova", Vaslui: "Moldova", Vrancea: "Moldova",
+  Argeș: "Muntenia", Brăila: "Muntenia", Buzău: "Muntenia", Călărași: "Muntenia",
+  Dâmbovița: "Muntenia", Giurgiu: "Muntenia", Ialomița: "Muntenia",
+  Ilfov: "Muntenia", Prahova: "Muntenia", Teleorman: "Muntenia",
+  Dolj: "Oltenia", Gorj: "Oltenia", Mehedinți: "Oltenia", Olt: "Oltenia",
+  Vâlcea: "Oltenia",
+  Constanța: "Dobrogea", Tulcea: "Dobrogea",
 };
 
 /* ---------- Bancă de întrebări: relief & râuri ---------- */
@@ -263,10 +307,25 @@ function sample(array, count, rng = Math.random) {
 
 /* ---------- Construirea întrebărilor ---------- */
 
-function countyQuestion([county, capital], rng = Math.random) {
-  const reverse = rng() < 0.35;
+/* Variantele greșite pentru o întrebare de județ, după dificultate:
+   greu = vecini de regiune (greu de eliminat), ușor = alte regiuni. */
+function countyDistractors(county, rng, difficulty) {
+  const others = COUNTIES.filter(([c]) => c !== county);
+  if (difficulty === "mediu") return sample(others, 3, rng);
+  const region = COUNTY_REGION[county];
+  const same = others.filter(([c]) => COUNTY_REGION[c] === region);
+  const rest = others.filter(([c]) => COUNTY_REGION[c] !== region);
+  const first = difficulty === "greu" ? same : rest;
+  const second = difficulty === "greu" ? rest : same;
+  return [...sample(first, Math.min(3, first.length), rng),
+          ...sample(second, 3, rng)].slice(0, 3);
+}
+
+function countyQuestion([county, capital], rng = Math.random, difficulty = "mediu") {
+  const cfg = difficultyConfig(difficulty);
+  const reverse = rng() < cfg.reverse;
   if (reverse) {
-    const wrong = sample(COUNTIES.filter(([c]) => c !== county), 3, rng).map(([c]) => c);
+    const wrong = countyDistractors(county, rng, difficulty).map(([c]) => c);
     return {
       category: "Județe & reședințe",
       text: `Orașul ${capital} este reședința cărui județ?`,
@@ -275,7 +334,8 @@ function countyQuestion([county, capital], rng = Math.random) {
       fact: COUNTY_FACTS[county] || `${capital} este reședința județului ${county}.`,
     };
   }
-  const wrong = sample(COUNTIES.filter(([, cap]) => cap !== capital), 3, rng).map(([, cap]) => cap);
+  const wrong = countyDistractors(county, rng, difficulty)
+    .filter(([, cap]) => cap !== capital).map(([, cap]) => cap);
   return {
     category: "Județe & reședințe",
     text: `Care este reședința județului ${county}?`,
@@ -289,17 +349,18 @@ function bankQuestion([text, correct, wrong, fact], category, rng = Math.random)
   return { category, text, correct, options: shuffle([correct, ...wrong], rng), fact };
 }
 
-function buildRound(mode, rng = Math.random) {
+function buildRound(mode, rng = Math.random, difficulty = "mediu") {
+  difficulty = normalizeDifficulty(difficulty);
   let pool;
   if (mode === "judete") {
-    pool = COUNTIES.map((c) => countyQuestion(c, rng));
+    pool = COUNTIES.map((c) => countyQuestion(c, rng, difficulty));
   } else if (mode === "relief") {
     pool = RELIEF_QUESTIONS.map((q) => bankQuestion(q, "Relief & râuri", rng));
   } else if (mode === "orase") {
     pool = CITY_QUESTIONS.map((q) => bankQuestion(q, "Orașe & regiuni", rng));
   } else {
     pool = [
-      ...COUNTIES.map((c) => countyQuestion(c, rng)),
+      ...COUNTIES.map((c) => countyQuestion(c, rng, difficulty)),
       ...RELIEF_QUESTIONS.map((q) => bankQuestion(q, "Relief & râuri", rng)),
       ...CITY_QUESTIONS.map((q) => bankQuestion(q, "Orașe & regiuni", rng)),
     ];
@@ -349,6 +410,10 @@ const state = {
   timerId: null,
   deadline: 0,
   multiplayer: false,
+  difficulty: "mediu",
+  lifelines: 1,     // ajutoare 50/50 rămase în runda curentă
+  results: [],      // true/false per întrebare, pentru banda de teritorii
+  review: [],       // întrebările greșite, pentru cronica de la final
 };
 
 const $ = (id) => document.getElementById(id);
@@ -382,9 +447,15 @@ function renderHighscore() {
 
 /* ---------- Fluxul jocului ---------- */
 
-function startGame(mode, seed = null) {
+function startGame(mode, seed = null, difficulty = state.difficulty) {
   state.mode = mode;
-  state.questions = seed === null ? buildRound(mode) : buildRound(mode, mulberry32(seed));
+  state.difficulty = normalizeDifficulty(difficulty);
+  state.lifelines = difficultyConfig(state.difficulty).lifelines;
+  state.results = [];
+  state.review = [];
+  state.questions = seed === null
+    ? buildRound(mode, Math.random, state.difficulty)
+    : buildRound(mode, mulberry32(seed), state.difficulty);
   // Dacă o bancă ar avea vreodată mai puține întrebări decât ROUND_LENGTH,
   // runda e cât banca, nu crăpăm pe o întrebare inexistentă.
   state.roundLength = state.questions.length;
@@ -409,7 +480,10 @@ function showQuestion() {
   $("hud-progress").textContent = `${state.index + 1}/${state.roundLength}`;
   $("hud-score").textContent = state.score;
   updateStreakHud();
-  $("question-category").textContent = question.category;
+  $("question-category").textContent =
+    `${question.category} · ${difficultyConfig(state.difficulty).label}`;
+  renderTerritories();
+  updateLifelineButton();
   $("question-text").textContent = question.text;
   $("feedback").hidden = true;
 
@@ -428,6 +502,49 @@ function showQuestion() {
   startTimer();
 }
 
+/* Banda de teritorii: un romb per întrebare — cucerit (auriu),
+   pierdut (roșu), curent (contur), rămas (stins). Ca pe tabla de joc. */
+function renderTerritories() {
+  const el = $("territories");
+  if (!el) return;
+  el.innerHTML = "";
+  for (let i = 0; i < state.roundLength; i++) {
+    const cell = document.createElement("span");
+    cell.className = "territory" +
+      (i < state.results.length
+        ? (state.results[i] ? " territory-won" : " territory-lost")
+        : i === state.index ? " territory-current" : "");
+    el.appendChild(cell);
+  }
+}
+
+function updateLifelineButton() {
+  const btn = $("btn-lifeline");
+  if (!btn) return;
+  const cfg = difficultyConfig(state.difficulty);
+  btn.hidden = cfg.lifelines === 0;
+  btn.disabled = state.answered || state.lifelines <= 0;
+  btn.textContent = state.lifelines > 0
+    ? `Ajutorul curții 50/50 (${state.lifelines} rămas${state.lifelines === 1 ? "" : "e"})`
+    : "Ajutorul curții folosit";
+}
+
+/* 50/50: scoate două variante greșite. O dată per ajutor, nu după răspuns. */
+function useLifeline() {
+  if (state.answered || state.lifelines <= 0) return;
+  const question = state.questions[state.index];
+  if (!question) return;
+  const wrongBtns = [...$("answers").children]
+    .filter((btn) => !btn.disabled && btn.lastChild.textContent !== question.correct);
+  if (wrongBtns.length < 2) return;
+  state.lifelines--;
+  shuffle(wrongBtns).slice(0, 2).forEach((btn) => {
+    btn.disabled = true;
+    btn.classList.add("eliminated");
+  });
+  updateLifelineButton();
+}
+
 function updateStreakHud() {
   const el = $("hud-streak");
   el.textContent = state.streak >= 2 ? `×${state.streak}` : state.streak === 1 ? "1" : "—";
@@ -436,7 +553,7 @@ function updateStreakHud() {
 
 function startTimer() {
   stopTimer();
-  state.deadline = Date.now() + TIME_PER_QUESTION * 1000;
+  state.deadline = Date.now() + difficultyConfig(state.difficulty).time * 1000;
   tickTimer();
   state.timerId = setInterval(tickTimer, 100);
 }
@@ -456,9 +573,10 @@ function tickTimer() {
   const left = timeLeftSeconds();
   $("hud-time").textContent = Math.ceil(left);
   const bar = $("timer-bar");
-  bar.style.width = `${(left / TIME_PER_QUESTION) * 100}%`;
-  bar.classList.toggle("warning", left <= 7 && left > 3.5);
-  bar.classList.toggle("danger", left <= 3.5);
+  const total = difficultyConfig(state.difficulty).time;
+  bar.style.width = `${(left / total) * 100}%`;
+  bar.classList.toggle("warning", left <= total * 0.45 && left > total * 0.22);
+  bar.classList.toggle("danger", left <= total * 0.22);
   if (left <= 0) {
     answer(null, null); // timpul a expirat
   }
@@ -484,18 +602,29 @@ function answer(chosen, chosenBtn) {
     else if (btn === chosenBtn) btn.classList.add("wrong");
   });
 
+  state.results[state.index] = isCorrect;
+  renderTerritories();
+  updateLifelineButton();
+
   const title = $("feedback-title");
   if (isCorrect) {
-    const timeBonus = Math.round((timeLeftSeconds() / TIME_PER_QUESTION) * 50);
-    const points = 100 + timeBonus;
-    state.score += points;
-    state.correctCount++;
+    const cfg = difficultyConfig(state.difficulty);
+    const timeBonus = Math.round((timeLeftSeconds() / cfg.time) * cfg.bonus);
     state.streak++;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
-    title.textContent = `Corect! +${points} puncte${timeBonus >= 35 ? " (rapid ca fulgerul)" : ""}`;
+    // Bonus de serie de la 3 corecte la rând, plafonat la base+bonus,
+    // ca scorul să rămână verificabil în clasament.
+    const streakBonus = state.streak >= 3 ? 10 : 0;
+    const points = Math.min(cfg.base + cfg.bonus, cfg.base + timeBonus + streakBonus);
+    state.score += points;
+    state.correctCount++;
+    title.textContent = `Corect! +${points} puncte` +
+      (streakBonus && points > cfg.base + timeBonus ? " (cu bonus de serie)" :
+       timeBonus >= cfg.bonus * 0.7 ? " (rapid ca fulgerul)" : "");
     title.className = "feedback-title good";
   } else {
     state.streak = 0;
+    state.review.push({ text: question.text, correct: question.correct, fact: question.fact });
     title.textContent = chosen === null
       ? `Timpul a expirat! Răspunsul corect: ${question.correct}`
       : `Greșit. Răspunsul corect: ${question.correct}`;
@@ -544,6 +673,7 @@ function endGame() {
   $("stat-score").textContent = state.score;
   $("stat-accuracy").textContent = `${accuracy}%`;
   $("stat-streak").textContent = state.bestStreak;
+  renderReview();
 
   const record = loadHighscore();
   const isRecord = !record || state.score > record.score;
@@ -553,11 +683,66 @@ function endGame() {
   lbOnGameEnd();
 }
 
+/* Cronica campaniei: ce ai greșit, cu răspunsul corect — de recitit
+   înainte de revanșă. Textul vine din banca de întrebări, randat ca text. */
+function renderReview() {
+  const box = $("end-review");
+  const list = $("end-review-list");
+  if (!box || !list) return;
+  list.innerHTML = "";
+  box.hidden = state.review.length === 0;
+  for (const item of state.review) {
+    const li = document.createElement("li");
+    li.className = "review-item";
+    const q = document.createElement("p");
+    q.className = "review-q";
+    q.textContent = item.text;
+    const a = document.createElement("p");
+    a.className = "review-a";
+    a.textContent = `Răspuns corect: ${item.correct}. ${item.fact}`;
+    li.appendChild(q);
+    li.appendChild(a);
+    list.appendChild(li);
+  }
+}
+
 /* ---------- Evenimente ---------- */
 
 document.querySelectorAll(".mode-card").forEach((card) => {
   card.addEventListener("click", () => startGame(card.dataset.mode));
 });
+
+function renderDifficulty() {
+  const cfg = difficultyConfig(state.difficulty);
+  document.querySelectorAll(".difficulty-btn").forEach((btn) => {
+    const active = btn.dataset.difficulty === state.difficulty;
+    btn.classList.toggle("difficulty-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  const intro = $("intro-line");
+  if (intro) {
+    intro.textContent =
+      `10 întrebări, ${cfg.time} secunde fiecare, dificultate ${cfg.label.toLowerCase()}. ` +
+      `Răspuns rapid = puncte bonus` +
+      (cfg.lifelines ? `, ai ${cfg.lifelines} ajutor${cfg.lifelines === 1 ? "" : "e"} 50/50.` : ", fără ajutor 50/50.") +
+      ` Cucerește runda și bate-ți recordul.`;
+  }
+}
+function setDifficulty(difficulty) {
+  state.difficulty = normalizeDifficulty(difficulty);
+  try { localStorage.setItem(DIFFICULTY_KEY, state.difficulty); } catch { /* ignorăm */ }
+  renderDifficulty();
+}
+document.querySelectorAll(".difficulty-btn").forEach((btn) => {
+  btn.addEventListener("click", () => setDifficulty(btn.dataset.difficulty));
+});
+try {
+  const savedDifficulty = localStorage.getItem(DIFFICULTY_KEY);
+  if (savedDifficulty) state.difficulty = normalizeDifficulty(savedDifficulty);
+} catch { /* ignorăm */ }
+renderDifficulty();
+
+$("btn-lifeline").addEventListener("click", useLifeline);
 
 $("btn-next").addEventListener("click", nextQuestion);
 $("btn-again").addEventListener("click", () => { state.multiplayer = false; startGame(state.mode); });
@@ -591,6 +776,8 @@ showScreen("start");
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
   mulberry32, shuffle, sample, buildRound, ROUND_LENGTH,
+  DIFFICULTIES, difficultyConfig, normalizeDifficulty, lbModeFor,
+  COUNTY_REGION, countyDistractors, useLifeline, setDifficulty,
   COUNTIES, RELIEF_QUESTIONS, CITY_QUESTIONS,
   loadHighscore, gradeMessage, state, screens, showScreen,
   startGame, showQuestion, answer, nextQuestion, endGame,
@@ -604,10 +791,15 @@ const NICK_KEY = "geoquiz-romania-nickname";
 const MODE_LABELS = { judete: "Județe & reședințe", relief: "Relief & râuri", orase: "Orașe", mix: "Mix total", quiz: "Quiz" };
 // În clasament, cursele multiplayer au mod distinct (mp-<campanie>), ca să
 // stea separat de rundele solo. MODE_LABELS rămâne doar pentru modurile de joc.
-const LB_MODE_LABELS = {
-  ...MODE_LABELS,
-  ...Object.fromEntries(Object.entries(MODE_LABELS).map(([mode, label]) => [`mp-${mode}`, `Multiplayer · ${label}`])),
-};
+const LB_MODE_LABELS = {};
+for (const [mode, label] of Object.entries(MODE_LABELS)) {
+  LB_MODE_LABELS[mode] = label;
+  LB_MODE_LABELS[`${mode}-usor`] = `${label} · Ușor`;
+  LB_MODE_LABELS[`${mode}-greu`] = `${label} · Greu`;
+  LB_MODE_LABELS[`mp-${mode}`] = `Multiplayer · ${label}`;
+  LB_MODE_LABELS[`mp-${mode}-usor`] = `Multiplayer · ${label} · Ușor`;
+  LB_MODE_LABELS[`mp-${mode}-greu`] = `Multiplayer · ${label} · Greu`;
+}
 function lbCategory(mode) {
   return typeof mode === "string" && mode.startsWith("mp-") ? "multiplayer" : "solo";
 }
@@ -623,6 +815,7 @@ const mp = {
   conns: new Map(),   // host: guestId -> DataConnection
   hostConn: null,     // guest: connection to host
   racing: false,
+  difficulty: "mediu", // aleasă de gazdă, aceeași pentru toată camera
   seed: null,         // seedul cursei curente (pentru cine intră târziu)
   hostLeft: false,
   lbSubmitted: false, // scorul cursei curente a fost deja trimis în clasamentul MP
@@ -667,8 +860,10 @@ function mpSanitizePlayer(raw) {
     id: String(raw.id),
     name: [...String(raw.name || "Jucător")].slice(0, 20).join("") || "Jucător",
     index,
-    // Invariant legitim: max 150 puncte per întrebare răspunsă.
-    score: mpClampInt(raw.score, 0, index * 150),
+    // Invariant legitim: max base+bonus puncte per întrebare răspunsă,
+    // după dificultatea cursei (150 mediu, 120 ușor, 200 greu).
+    score: mpClampInt(raw.score, 0,
+      index * (difficultyConfig(mp.difficulty).base + difficultyConfig(mp.difficulty).bonus)),
     streak: mpClampInt(raw.streak, 0, index),
     finished,
     connected: raw.connected !== false,
@@ -712,11 +907,13 @@ function mpPeerAvailable() {
 
 function mpReset() {
   if (mp.peer) { try { mp.peer.destroy(); } catch { /* deja închis */ } }
-  Object.assign(mp, { peer: null, isHost: false, code: null, myId: null, myName: "", mode: "mix", players: new Map(), conns: new Map(), hostConn: null, racing: false, seed: null, hostLeft: false, lbSubmitted: false });
+  Object.assign(mp, { peer: null, isHost: false, code: null, myId: null, myName: "", mode: "mix", difficulty: "mediu", players: new Map(), conns: new Map(), hostConn: null, racing: false, seed: null, hostLeft: false, lbSubmitted: false });
   // Fără asta, modul ales într-o cameră veche rămânea activ în camera nouă,
   // deși selectul arăta altceva.
   const modeSelect = $("lobby-mode");
   if (modeSelect) modeSelect.value = "mix";
+  const difficultySelect = $("lobby-difficulty");
+  if (difficultySelect) difficultySelect.value = "mediu";
   state.multiplayer = false;
   document.body.classList.remove("in-race");
 }
@@ -733,7 +930,7 @@ function mpBroadcast(message) {
 }
 
 function mpSyncLobby() {
-  mpBroadcast({ type: "lobby", players: mpPlayerList(), mode: mp.mode, code: mp.code });
+  mpBroadcast({ type: "lobby", players: mpPlayerList(), mode: mp.mode, difficulty: mp.difficulty, code: mp.code });
   renderLobby();
 }
 
@@ -806,7 +1003,7 @@ function mpHostOnData(conn, data) {
     mpSyncLobby();
     if (mp.racing) mpSyncLeaderboard();
     if (raceInProgress && conn.open) {
-      conn.send({ type: "start", seed: mp.seed, mode: mp.mode, count: ROUND_LENGTH });
+      conn.send({ type: "start", seed: mp.seed, mode: mp.mode, difficulty: mp.difficulty, count: ROUND_LENGTH });
     }
   } else if (data.type === "progress") {
     const player = mp.players.get(conn.peer);
@@ -843,8 +1040,8 @@ function mpStartRace() {
   }
   mp.racing = true;
   mp.seed = seed;
-  mpBroadcast({ type: "start", seed, mode: mp.mode, count: ROUND_LENGTH });
-  mpBeginRace(seed, mp.mode);
+  mpBroadcast({ type: "start", seed, mode: mp.mode, difficulty: mp.difficulty, count: ROUND_LENGTH });
+  mpBeginRace(seed, mp.mode, mp.difficulty);
 }
 
 /* ----- Oaspete ----- */
@@ -892,18 +1089,20 @@ function mpGuestOnData(data) {
     if (!players) return;
     mp.players = new Map(players.map((p) => [p.id, p]));
     if (Object.hasOwn(MODE_LABELS, data.mode)) mp.mode = data.mode;
+    mp.difficulty = normalizeDifficulty(data.difficulty);
     if (!mp.racing) showLobby();
     renderLobby();
   } else if (data.type === "start") {
     if (!screens.game.hidden) return; // start duplicat în mijlocul cursei: nu restartăm
     if (typeof data.seed !== "number" || !Number.isFinite(data.seed)) return;
     const mode = Object.hasOwn(MODE_LABELS, data.mode) ? data.mode : "mix";
+    mp.difficulty = normalizeDifficulty(data.difficulty);
     mp.racing = true;
     mp.seed = data.seed;
     for (const player of mp.players.values()) {
       player.index = 0; player.score = 0; player.streak = 0; player.finished = false; player.waiting = false;
     }
-    mpBeginRace(data.seed, mode);
+    mpBeginRace(data.seed, mode, mp.difficulty);
   } else if (data.type === "leaderboard") {
     const players = mpSanitizePlayers(data.players);
     if (!players) return;
@@ -936,13 +1135,14 @@ function mpHostLeft() {
 
 /* ----- Cursa ----- */
 
-function mpBeginRace(seed, mode) {
+function mpBeginRace(seed, mode, difficulty = "mediu") {
   state.multiplayer = true;
+  mp.difficulty = normalizeDifficulty(difficulty);
   mp.lbSubmitted = false;
   $("podium-lb-status").textContent = "";
   $("mp-banner").hidden = true;
   renderLeaderboard();
-  startGame(mode, seed);
+  startGame(mode, seed, mp.difficulty);
 }
 
 function mpSendProgress(finished) {
@@ -1032,13 +1232,16 @@ function showLobby() {
   const link = `${location.origin}${location.pathname}?room=${mp.code}`;
   $("lobby-link").value = link;
   $("lobby-mode").value = mp.mode;
+  const difficultySelect = $("lobby-difficulty");
+  if (difficultySelect) difficultySelect.value = mp.difficulty;
   $("lobby-host-controls").hidden = !mp.isHost;
   $("lobby-guest-note").hidden = mp.isHost;
   renderLobby();
 }
 
 function renderLobby() {
-  $("lobby-mode-label").textContent = MODE_LABELS[mp.mode] || mp.mode;
+  $("lobby-mode-label").textContent =
+    `${MODE_LABELS[mp.mode] || mp.mode} · ${difficultyConfig(mp.difficulty).label}`;
   const list = $("lobby-players");
   list.innerHTML = "";
   for (const player of mp.players.values()) {
@@ -1072,6 +1275,10 @@ $("btn-leave-lobby").addEventListener("click", mpLeave);
 $("btn-leave-podium").addEventListener("click", mpLeave);
 $("lobby-mode").addEventListener("change", (e) => {
   mp.mode = e.target.value;
+  if (mp.isHost) mpSyncLobby();
+});
+$("lobby-difficulty").addEventListener("change", (e) => {
+  mp.difficulty = normalizeDifficulty(e.target.value);
   if (mp.isHost) mpSyncLobby();
 });
 $("btn-copy-link").addEventListener("click", async () => {
@@ -1109,7 +1316,7 @@ $("btn-copy-link").addEventListener("click", async () => {
 const LB_API = "/api/leaderboard";
 const LB_API_FALLBACK = "/.netlify/functions/leaderboard";
 const LB_LOCAL_KEY = "geoquiz-romania-local-leaderboard";
-const LB_MAX_SCORE = ROUND_LENGTH * 150; // 100 + bonus max. 50, per întrebare
+const LB_MAX_SCORE = ROUND_LENGTH * 200; // greu: 150 + bonus max. 50, per întrebare
 
 let lbGlobalAvailable = null; // null = nu știm încă, true/false după primul fetch
 let lbPendingEntry = null;    // scorul rundei încheiate, netrimis încă (fără nume)
@@ -1131,10 +1338,13 @@ function lbClampEntry(raw) {
   const name = [...String(raw.name || "").trim().replace(/\s+/g, " ")].slice(0, 20).join("");
   if ([...name].length < 2 || /[<>&]/.test(name)) return null;
   const total = mpClampInt(raw.total, 1, ROUND_LENGTH);
+  const mode = Object.hasOwn(LB_MODE_LABELS, raw.mode) ? raw.mode : "mix";
+  const cfg = difficultyConfig(
+    mode.endsWith("-usor") ? "usor" : mode.endsWith("-greu") ? "greu" : "mediu");
   return {
     name,
-    score: mpClampInt(raw.score, 0, LB_MAX_SCORE),
-    mode: Object.hasOwn(LB_MODE_LABELS, raw.mode) ? raw.mode : "mix",
+    score: mpClampInt(raw.score, 0, Math.min(LB_MAX_SCORE, total * (cfg.base + cfg.bonus))),
+    mode,
     correct: mpClampInt(raw.correct, 0, total),
     total,
     ts: typeof raw.ts === "string" ? raw.ts : "",
@@ -1320,7 +1530,7 @@ function lbOnGameEnd() {
   const entry = lbClampEntry({
     name: lbSavedNickname() || "Cuceritor",
     score: state.score,
-    mode: state.mode,
+    mode: lbModeFor(state.mode, state.difficulty),
     correct: state.correctCount,
     total: state.roundLength,
     ts: new Date().toISOString(),
@@ -1360,7 +1570,7 @@ async function lbOnMultiplayerEnd() {
   const entry = lbClampEntry({
     name: rawName.replace(/[<>&]/g, "").trim(),
     score: state.score,
-    mode: `mp-${state.mode}`,
+    mode: `mp-${lbModeFor(state.mode, state.difficulty)}`,
     correct: state.correctCount,
     total: state.roundLength,
     ts: new Date().toISOString(),
