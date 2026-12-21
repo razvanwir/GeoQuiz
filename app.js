@@ -526,8 +526,8 @@ function updateLifelineButton() {
   btn.hidden = cfg.lifelines === 0;
   btn.disabled = state.answered || state.lifelines <= 0;
   btn.textContent = state.lifelines > 0
-    ? `Ajutorul curții 50/50 (${state.lifelines} rămas${state.lifelines === 1 ? "" : "e"})`
-    : "Ajutorul curții folosit";
+    ? `Ajutor 50/50 (${state.lifelines} rămas${state.lifelines === 1 ? "" : "e"})`
+    : "Ajutor 50/50 folosit";
 }
 
 /* 50/50: scoate două variante greșite. O dată per ajutor, nu după răspuns. */
@@ -1465,13 +1465,13 @@ function lbRender(entries, { global }) {
 
   if (!entries.length) {
     status.textContent = lbTab === "multiplayer"
-      ? "Încă nicio cursă multiplayer în clasament. Adună-ți prietenii în Consiliul de război!"
-      : "Încă niciun cuceritor în clasament. Fii primul care cucerește harta!";
+      ? "Încă nicio cursă multiplayer în clasament. Adună-ți prietenii într-o cameră!"
+      : "Încă niciun scor în clasament. Fii primul!";
   } else {
     status.textContent = global
       ? (lbTab === "multiplayer"
-        ? "Cei mai buni din cursele pentru coroană, cu prietenii."
-        : "Cei mai buni cuceritori ai hărții, din toate campaniile solo.")
+        ? "Cei mai buni din cursele cu prietenii."
+        : "Cei mai buni jucători solo.")
       : "Clasamentul de pe acest dispozitiv.";
     entries.forEach((entry, i) => {
       const li = document.createElement("li");
@@ -1524,14 +1524,14 @@ function lbSetEndStatus(text) {
 
 async function lbSubmitEntry(entry) {
   lbSaveLocal(entry); // local întâi: scorul nu se pierde niciodată
-  lbSetEndStatus("Se trimite scorul în clasamentul cuceritorilor…");
+  lbSetEndStatus("Se trimite scorul în clasament…");
   try {
     const { rank, entries } = await lbPostGlobal(entry);
     lbGlobalAvailable = true;
     lbRender(entries, { global: true });
     lbSetEndStatus(rank
-      ? `Ești pe locul ${rank} în clasamentul cuceritorilor!`
-      : "Scorul tău e în clasamentul cuceritorilor!");
+      ? `Ești pe locul ${rank} în clasament!`
+      : "Scorul tău e în clasament!");
   } catch {
     lbGlobalAvailable = false;
     lbRender(lbLoadLocal(), { global: false });
@@ -1564,7 +1564,7 @@ function lbOnGameEnd() {
   } else {
     // Fără nume salvat: îl cerem inline, o singură dată (se refolosește
     // și la multiplayer, e aceeași cheie în localStorage).
-    lbSetEndStatus("Intră în clasamentul cuceritorilor cu scorul ăsta:");
+    lbSetEndStatus("Intră în clasament cu scorul ăsta:");
     $("end-lb-form").hidden = false;
   }
 }
@@ -1710,7 +1710,7 @@ function xmasStartSnow() {
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#a9bfd8";
     for (const f of flakes) {
       f.y += f.speed * dt;
       f.x += 3.5 * dt; // vânt ușor

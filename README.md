@@ -85,7 +85,7 @@ mediu 100–150, greu 150–200 per răspuns corect).
 ## Ediția de Crăciun
 
 În decembrie și primele zile din ianuarie jocul poartă haine de sărbătoare:
-ninsoare lină, luminițe calde pe banner, căciuliță de Moș și panglica
+ninsoare fină, luminițe stock cu twinkle sus și insigna
 „Ediția de Crăciun". Se poate opri/porni oricând din butonul din subsol;
 alegerea se păstrează. Cu `prefers-reduced-motion`, ninsoarea nu pornește.
 
@@ -111,7 +111,7 @@ folosește o Netlify Function cu `@netlify/blobs` (vezi `package.json`).
 
 ```
 index.html     — structura paginii (start, joc, final, lobby, podium)
-style.css      — design „Cucerirea României”: tablă de joc, pergament și aur
+style.css      — design curat modern: fundal cald deschis, bleumarin, accent chihlimbar
 app.js         — banca de întrebări + logica jocului
 netlify.toml   — publish din rădăcină + folderul de funcții
 package.json   — doar dependența @netlify/blobs pentru funcție
