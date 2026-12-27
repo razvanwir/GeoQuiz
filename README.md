@@ -80,13 +80,14 @@ clasamente nu se amestecă. Dificultatea e sufix pe mod (`mix-usor`,
 valide. Serverul validează punctajul după dificultate (ușor 100–120,
 mediu 100–150, greu 150–200 per răspuns corect).
 
-- Backend: Netlify Function (`netlify/functions/leaderboard.mjs`) +
-  Netlify Blobs, fără server propriu. `GET /api/leaderboard` dă top 50
+- Backend live: Cloudflare Pages Function
+  (`functions/api/leaderboard.js`) + Workers KV (binding
+  `LEADERBOARD_KV`), fără server propriu. `GET /api/leaderboard` dă top 50
   solo + top 50 multiplayer, `POST` validează și adaugă o intrare
   (se păstrează top 100 per categorie; locul raportat e în categoria
-  intrării). Același API există și pentru Cloudflare Pages
-  (`functions/api/leaderboard.js` + Workers KV, binding `LEADERBOARD_KV`;
-  vezi `wrangler.toml`), cu aceleași validări și moduri solo/multiplayer.
+  intrării). Există și varianta Netlify
+  (`netlify/functions/leaderboard.mjs` + Netlify Blobs), cu același API,
+  aceleași validări și moduri solo/multiplayer.
 - Dacă API-ul nu răspunde (joci din fișier local, pe GitHub Pages sau
   offline), clasamentul cade elegant pe unul **local**, salvat în
   browser: cel mai bun scor per nume și categorie, doar pe dispozitivul tău.
@@ -119,27 +120,38 @@ alegerea se păstrează. Cu `prefers-reduced-motion`, ninsoarea nu pornește.
 HTML, CSS și JavaScript pur, fără framework-uri și fără build. Dependențele externe sunt PeerJS (CDN, doar pentru multiplayer) și
 fonturile Playfair Display + Manrope (Google Fonts, doar pentru titluri; offline cade pe Georgia);
 single-player merge offline, direct din `index.html`. Clasamentul global
-folosește o Netlify Function cu `@netlify/blobs` (vezi `package.json`).
+folosește o Cloudflare Pages Function cu Workers KV; varianta Netlify folosește `@netlify/blobs` (vezi `package.json`).
 
 ```
 index.html     — structura paginii (start, joc, final, lobby, podium)
 style.css      — design curat modern: fundal cald deschis, bleumarin, accent chihlimbar,
                  titluri Playfair Display serif + Manrope, teme luminos/întunecat
 app.js         — banca de întrebări + logica jocului
-netlify.toml   — publish din rădăcină + folderul de funcții
-package.json   — doar dependența @netlify/blobs pentru funcție
-netlify/functions/leaderboard.mjs — API-ul clasamentului global
+functions/api/leaderboard.js — API-ul clasamentului global (Cloudflare, live)
+wrangler.toml  — config Cloudflare Pages + binding KV
+netlify.toml   — varianta Netlify: publish din rădăcină + folderul de funcții
+package.json   — doar dependența @netlify/blobs pentru varianta Netlify
+netlify/functions/leaderboard.mjs — același API, varianta Netlify
 test-seeded.js      — același seed = aceeași rundă
 test-functional.js  — regresii single/multiplayer, clasament local, Crăciun
-test-leaderboard.mjs — validare + handler clasament (store fals)
+test-leaderboard.mjs — validare + handler clasament Netlify (store fals)
+test-leaderboard-cloudflare.mjs — același handler, varianta Cloudflare/KV
 ```
 
-Teste: `node test-seeded.js && node test-functional.js && node test-leaderboard.mjs`
+Teste: `node test-seeded.js && node test-functional.js && node test-leaderboard.mjs && node test-leaderboard-cloudflare.mjs`
 
 Pentru GitHub Pages: Settings → Pages → Deploy from branch `main`, folder
 `/ (root)` (clasamentul global nu merge acolo, cade pe cel local).
 
-### Deploy manual pe Netlify (zip)
+### Deploy pe Cloudflare Pages (live)
+
+Site-ul live e pe Cloudflare Pages. Deploy cu Wrangler sau integrare Git
+(drag-and-drop din dashboard nu compilează `functions/`, deci clasamentul
+nu ar merge): leagă un namespace Workers KV ca `LEADERBOARD_KV`, apoi
+publică rădăcina proiectului. Fără binding, API-ul răspunde 503 și jocul
+cade pe clasamentul local.
+
+### Deploy manual pe Netlify (zip, variantă alternativă)
 
 Arhiva trebuie să aibă **la rădăcină** (nu într-un subfolder):
 `index.html`, `style.css`, `app.js`, `netlify.toml`, `package.json` și
