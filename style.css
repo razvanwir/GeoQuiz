@@ -335,7 +335,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .hud-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
 .timer-track { height: 10px; background: var(--track); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
-.timer-bar { height: 100%; width: 100%; background: var(--accent); border-radius: 999px; transition: width 0.1s linear; }
+.timer-bar { height: 100%; width: 100%; background: var(--accent); border-radius: 999px; transform-origin: left center; will-change: transform; }
 .timer-bar.warning { background: #e06a1b; }
 .timer-bar.danger { background: var(--bad); }
 

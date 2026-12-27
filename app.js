@@ -562,6 +562,7 @@ function updateStreakHud() {
 function startTimer() {
   stopTimer();
   state.deadline = Date.now() + difficultyConfig(state.difficulty).time * 1000;
+  timerShownSecond = -1;
   tickTimer();
   state.timerId = setInterval(tickTimer, 100);
 }
@@ -577,14 +578,22 @@ function timeLeftSeconds() {
   return Math.max(0, (state.deadline - Date.now()) / 1000);
 }
 
+// Referințe cache-uite: tickTimer rulează de 10 ori/secundă, nu căutăm în DOM de fiecare dată.
+let timerEls = null;
+let timerShownSecond = -1;
 function tickTimer() {
   const left = timeLeftSeconds();
-  $("hud-time").textContent = Math.ceil(left);
-  const bar = $("timer-bar");
+  if (!timerEls) timerEls = { time: $("hud-time"), bar: $("timer-bar") };
+  const shown = Math.ceil(left);
+  if (shown !== timerShownSecond) {
+    timerShownSecond = shown;
+    timerEls.time.textContent = shown;
+  }
   const total = difficultyConfig(state.difficulty).time;
-  bar.style.width = `${(left / total) * 100}%`;
-  bar.classList.toggle("warning", left <= total * 0.45 && left > total * 0.22);
-  bar.classList.toggle("danger", left <= total * 0.22);
+  // transform, nu width: fără layout la fiecare tick, doar compositing.
+  timerEls.bar.style.transform = `scaleX(${Math.max(0, Math.min(1, left / total))})`;
+  timerEls.bar.classList.toggle("warning", left <= total * 0.45 && left > total * 0.22);
+  timerEls.bar.classList.toggle("danger", left <= total * 0.22);
   if (left <= 0) {
     answer(null, null); // timpul a expirat
   }
@@ -1827,8 +1836,7 @@ function xmasStartSnow() {
     const dark = document.documentElement &&
       document.documentElement.dataset.theme === "dark";
     ctx.fillStyle = dark ? "#ffffff" : "#a9c0dc";
-    ctx.shadowColor = dark ? "rgba(255,255,255,0.9)" : "rgba(90,120,170,0.45)";
-    ctx.shadowBlur = dark ? 7 : 0;
+    // Fără shadowBlur: e cel mai scump lucru pe canvas, mai ales pe mobil.
     for (const f of flakes) {
       f.y += f.speed * dt;
       f.x += 3.5 * dt; // vânt ușor
@@ -1854,8 +1862,14 @@ function xmasStartSnow() {
     }
   }
 
+  let resizeQueued = false;
+  function onResize() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => { resizeQueued = false; resize(); });
+  }
   resize();
-  window.addEventListener("resize", resize);
+  window.addEventListener("resize", onResize);
   document.addEventListener("visibilitychange", onVisibility);
   rafId = requestAnimationFrame(frame);
 
@@ -1863,7 +1877,7 @@ function xmasStartSnow() {
     stop() {
       if (rafId !== null) cancelAnimationFrame(rafId);
       rafId = null;
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
       ctx.clearRect(0, 0, width, height);
       xmasSnow = null;

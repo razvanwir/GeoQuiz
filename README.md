@@ -12,6 +12,14 @@ marcate pe hartă (punct + etichetă, coordonate reale) —
 județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
 10 întrebări, contra cronometru.
 
+## Ce e nou în 1.5.0
+
+- Interfață: indicații complete de tastatură (`1`–`4`, `A`–`D`, `Enter`) și
+  feedback anunțat pentru cititoarele de ecran (`aria-live`).
+- Optimizări: bara cronometrului se mișcă prin `transform` (fără layout la
+  fiecare tick), referințe DOM cache-uite în timer, ninsoare fără
+  `shadowBlur` și resize grupat pe cadre.
+
 ## Temă și ediția de Crăciun
 
 Comutatorul **Luminos / Întunecat / Auto** din antet schimbă tema (crem
@@ -42,7 +50,7 @@ automat în decembrie).
    campaniei**: întrebările greșite, cu răspunsul corect. Recordul se
    salvează automat în browser.
 
-Poți răspunde cu mouse-ul, cu degetul sau cu tastele `1`–`4`.
+Poți răspunde cu mouse-ul, cu degetul sau cu tastele `1`–`4` / `A`–`D`; `Enter` trece la întrebarea următoare.
 
 
 ## Multiplayer — cursă pentru coroană
