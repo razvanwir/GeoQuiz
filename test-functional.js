@@ -154,7 +154,7 @@ const q1 = state.questions[1];
 answer(q1.correct, null);
 check("click după expirarea timpului = timeout, serie resetată",
   state.correctCount === 1 && state.streak === 0 &&
-  $("feedback-title").textContent.includes("Timpul a expirat"));
+  $("feedback-title").textContent.includes("Timpul te-a bătut"));
 
 // Timerul expiră singur.
 nextQuestion();
@@ -467,7 +467,7 @@ check("intro ușor: «2 ajutoare», nu «ajutore»",
   !$("intro-line").textContent.includes("ajutore"));
 setDifficulty("greu");
 check("intro greu: fără ajutor, formulare curată",
-  $("intro-line").textContent.includes("nu ai ajutor 50/50") &&
+  $("intro-line").textContent.includes("Fără ajutor 50/50") &&
   $("intro-line").textContent.includes("nivel greu"));
 
 /* Abandon solo: întoarcere la start, cronometru oprit */
@@ -529,6 +529,47 @@ check("MP: camera moștenește dificultatea aleasă pe homepage",
   mp.difficulty === "greu" && peerCreated2 === true);
 delete global.Peer;
 resetMp(); state.difficulty = "mediu";
+
+/* ---------- Regresie: harta din feedback arată doar județul întrebării ----------
+   Clona mini-hărții moștenea pulsul hărții vii (county-live, ex. Dolj spre
+   Craiova) și îl arăta evidențiat la întrebări fără legătură cu el. */
+{
+  const fakePath = (county, classes) => {
+    const set = new Set(classes);
+    return { dataset: { county }, _set: set,
+      classList: { add: (...cs) => cs.forEach((c) => set.add(c)),
+                   remove: (...cs) => cs.forEach((c) => set.delete(c)),
+                   contains: (c) => set.has(c) } };
+  };
+  const fakeMap = (paths) => ({
+    cloneNode: () => fakeMap(paths.map((p) => fakePath(p.dataset.county, [...p._set]))),
+    querySelectorAll: (sel) => paths.filter((p) =>
+      sel.split(",").some((part) => part.trim().split(".").filter(Boolean)
+        .every((c) => c === "county" || p._set.has(c)))),
+    querySelector: (sel) => {
+      const m = sel.match(/data-county="([^"]+)"/);
+      return m ? paths.find((p) => p.dataset.county === m[1]) || null : null;
+    },
+    _paths: paths,
+  });
+  const mainMap = fakeMap([fakePath("Dolj", ["county-live"]), fakePath("Iași", []), fakePath("Olt", [])]);
+  const cloneMap = fakeMap([fakePath("Dolj", ["county-live"]), fakePath("Iași", []), fakePath("Olt", ["map-bad"])]);
+  document.querySelector = (sel) => (sel.includes(".map-board") ? mainMap : null);
+  const box = $("feedback-map");
+  box.firstChild = cloneMap;
+  app.mapFeedback("Iași", true);
+  const highlighted = (map) => map._paths
+    .filter((p) => p._set.has("map-good") || p._set.has("map-bad") || p._set.has("county-live"))
+    .map((p) => p.dataset.county);
+  check("feedback hartă: doar județul întrebării evidențiat, fără puls moștenit spre Craiova",
+    JSON.stringify(highlighted(mainMap)) === '["Iași"]' &&
+    JSON.stringify(highlighted(cloneMap)) === '["Iași"]' && box.hidden === false);
+  app.mapFeedback(undefined, false);
+  check("feedback hartă: întrebare fără județ curăță harta și ascunde mini-harta",
+    highlighted(mainMap).length === 0 && highlighted(cloneMap).length === 0 && box.hidden === true);
+  delete document.querySelector;
+  box.firstChild = undefined;
+}
 
 console.log(failures === 0 ? "\nToate testele funcționale au trecut 🏁" : `\n${failures} teste au picat`);
 process.exit(failures === 0 ? 0 : 1);

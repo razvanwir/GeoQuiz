@@ -6,11 +6,25 @@
 
 **Joacă online:** https://razvanwir-geoquiz.pages.dev/
 
+**Doar web:** GeoQuiz se joacă direct în browser. Nu există aplicație de
+instalat sau de descărcat — deschizi linkul și joci.
+
 Joc de geografie, ca un joc de societate de cucerire:
 harta României împărțită în regiuni istorice, cu reședințele de județ
 marcate pe hartă (punct + etichetă, coordonate reale) —
 județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
 10 întrebări, contra cronometru.
+
+## Ce e nou în 1.6.0
+
+- Remake vizual ca masă de joc de societate: felt verde, harta ca planșă
+  de hârtie prinsă cu pioneze, modurile ca cărți de joc, notițe scrise de
+  mână pe margine. Fără gradiente, fără carduri de template.
+- Harta e vie: un județ pulsează la câteva secunde, iar apăsarea pe orice
+  județ îți spune reședința și regiunea.
+- Zar pentru indeciși: arunci zarul, el alege modul de joc.
+- Texte rescrise ca între oameni: teritorii cucerite/pierdute, coroană,
+  revanșă. Gameplay, multiplayer și clasamentul rămân aceleași.
 
 ## Ce e nou în 1.5.0
 
@@ -22,8 +36,8 @@ județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
 
 ## Temă și ediția de Crăciun
 
-Comutatorul **Luminos / Întunecat / Auto** din antet schimbă tema (crem
-deschis sau bleumarin închis, același accent chihlimbar); alegerea se
+Comutatorul **Luminos / Întunecat / Auto** din antet schimbă tema (masă de
+joc verde ziua sau seara, planșa hărții rămâne hârtie); alegerea se
 salvează în browser, iar pe Auto urmează tema sistemului. Separat,
 **Tema de Crăciun** pornește/oprește luminițele și ninsoarea (pornită
 automat în decembrie).

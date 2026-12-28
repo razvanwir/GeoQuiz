@@ -467,6 +467,7 @@ function startGame(mode, seed = null, difficulty = state.difficulty) {
   state.correctCount = 0;
   state.streak = 0;
   state.bestStreak = 0;
+  clearMapHighlights();
   showScreen("game");
   $("leaderboard-panel").hidden = !state.multiplayer;
   $("btn-quit-game").hidden = state.multiplayer;
@@ -635,16 +636,18 @@ function answer(chosen, chosenBtn) {
     const points = Math.min(cfg.base + cfg.bonus, cfg.base + timeBonus + streakBonus);
     state.score += points;
     state.correctCount++;
-    title.textContent = `Corect! +${points} puncte` +
-      (streakBonus && points > cfg.base + timeBonus ? " (cu bonus de serie)" :
-       timeBonus >= cfg.bonus * 0.7 ? " (rapid ca fulgerul)" : "");
+    const cheer = state.streak >= 5 ? "Ești de neoprit!" :
+      state.streak >= 3 ? "Serie caldă!" :
+      timeBonus >= cfg.bonus * 0.7 ? "Rapid ca fulgerul!" : "Teritoriu cucerit!";
+    title.textContent = `${cheer} +${points} puncte` +
+      (streakBonus && points > cfg.base + timeBonus ? " (cu bonus de serie)" : "");
     title.className = "feedback-title good";
   } else {
     state.streak = 0;
     state.review.push({ text: question.text, correct: question.correct, fact: question.fact });
     title.textContent = chosen === null
-      ? `Timpul a expirat! Răspunsul corect: ${question.correct}`
-      : `Greșit. Răspunsul corect: ${question.correct}`;
+      ? `Timpul te-a bătut. Era: ${question.correct}`
+      : `Ai pierdut teritoriul. Era: ${question.correct}`;
     title.className = "feedback-title bad";
   }
 
@@ -658,21 +661,37 @@ function answer(chosen, chosenBtn) {
   if (state.multiplayer) mpSendProgress(false);
 }
 
+/* Șterge orice evidențiere de pe hărți: răspunsul anterior (map-good/
+   map-bad) ȘI pulsul hărții vii de pe start (county-live). Fără asta,
+   clona din feedback moștenea județul care pulsa pe start (ex. spre
+   Craiova) și îl arăta evidențiat la întrebări fără legătură cu el,
+   pe lângă județul corect — harta părea că arată greșit. */
+function clearMapHighlights() {
+  if (typeof document.querySelector !== "function") return;
+  const box = $("feedback-map");
+  const roots = [document.querySelector(".map-board .ro-map"), box && box.firstChild];
+  for (const root of roots) {
+    if (!root || typeof root.querySelectorAll !== "function") continue;
+    root.querySelectorAll(".county.map-good, .county.map-bad, .county.county-live")
+      .forEach((p) => p.classList.remove("map-good", "map-bad", "county-live"));
+  }
+}
+
 /* Feedback pe hartă: județul întrebării se colorează verde/roșu pe o
    mini-hartă în feedback (clonă a hărții de pe start, fără etichete)
-   și rămâne colorat și pe harta mare. Fără județ (relief/orașe) = nimic. */
+   și rămâne colorat și pe harta mare. Fără județ (relief/orașe) = nimic.
+   Doar județul întrebării rămâne evidențiat, nimic altceva. */
 function mapFeedback(county, isCorrect) {
   const box = $("feedback-map");
   if (!box) return;
+  clearMapHighlights();
   if (!county || typeof document.querySelector !== "function") { box.hidden = true; return; }
   const main = document.querySelector(".map-board .ro-map");
   if (!main || typeof main.cloneNode !== "function") { box.hidden = true; return; }
   if (!box.firstChild) box.appendChild(main.cloneNode(true));
   const cls = isCorrect ? "map-good" : "map-bad";
   for (const root of [main, box.firstChild]) {
-    if (!root || typeof root.querySelectorAll !== "function") continue;
-    root.querySelectorAll(".county.map-good, .county.map-bad")
-      .forEach((p) => p.classList.remove("map-good", "map-bad"));
+    if (!root || typeof root.querySelector !== "function") continue;
     const path = root.querySelector(`.county[data-county="${county}"]`);
     if (path) path.classList.add(cls);
   }
@@ -698,6 +717,7 @@ function quitGame() {
   if (state.multiplayer) return;
   stopTimer();
   state.answered = true;
+  clearMapHighlights();
   renderHighscore();
   showScreen("start");
   lbRefresh().catch(() => {});
@@ -706,10 +726,10 @@ function quitGame() {
 function gradeMessage(correct, total = ROUND_LENGTH) {
   if (total > 0 && correct === total) return `${total}/${total}! România e a ta, coroana ți se cuvine.`;
   const ratio = total > 0 ? correct / total : 0;
-  if (ratio >= 0.8) return "Foarte tare! Cu ritmul ăsta, geografia e ca și luată.";
-  if (ratio >= 0.6) return "Binișor! Mai exersezi puțin și ești pe val.";
-  if (ratio >= 0.4) return "Se poate mai bine, dar baza e acolo. Mai o rundă?";
-  return "Aoleu… dar stai liniștit, de-aia exersăm. Hai încă o rundă!";
+  if (ratio >= 0.8) return "Aproape toată harta e a ta. Vecinii deja îți plătesc tribut.";
+  if (ratio >= 0.6) return "Binișor! Ai cucerit mai mult de jumătate. Restul data viitoare.";
+  if (ratio >= 0.4) return "Ai ținut câteva teritorii. Baza e acolo, mai o rundă?";
+  return "Harta te-a bătut azi. Se întâmplă și la case mai mari — revanșă?";
 }
 
 function endGame() {
@@ -774,10 +794,10 @@ function renderDifficulty() {
   const intro = $("intro-line");
   if (intro) {
     intro.textContent =
-      `10 întrebări, câte ${cfg.time} secunde de întrebare, nivel ${cfg.label.toLowerCase()}. ` +
-      `Răspunsul rapid aduce puncte bonus; ` +
-      (cfg.lifelines ? `ai ${cfg.lifelines} ${cfg.lifelines === 1 ? "ajutor" : "ajutoare"} 50/50.` : "nu ai ajutor 50/50.") +
-      ` Cucerește runda și bate-ți recordul.`;
+      `10 teritorii de cucerit, câte ${cfg.time} secunde de întrebare, nivel ${cfg.label.toLowerCase()}. ` +
+      `Rapid = puncte bonus. ` +
+      (cfg.lifelines ? `Ai ${cfg.lifelines} ${cfg.lifelines === 1 ? "ajutor" : "ajutoare"} 50/50, folosește-l cu cap.` : "Fără ajutor 50/50. Curaj.") +
+      ` Ia harta întreagă dacă poți.`;
   }
 }
 function setDifficulty(difficulty) {
@@ -800,6 +820,7 @@ $("btn-quit-game").addEventListener("click", quitGame);
 $("btn-next").addEventListener("click", nextQuestion);
 $("btn-again").addEventListener("click", () => { state.multiplayer = false; startGame(state.mode); });
 $("btn-menu").addEventListener("click", () => {
+  clearMapHighlights();
   renderHighscore();
   showScreen("start");
   lbRefresh().catch(() => {});
@@ -821,6 +842,81 @@ document.addEventListener("keydown", (event) => {
     nextQuestion();
   }
 });
+
+/* ---------- Zarul: nu știi ce mod? decide zarul ---------- */
+const DICE_DOTS = {
+  1: [[50, 50]],
+  2: [[28, 28], [72, 72]],
+  3: [[26, 26], [50, 50], [74, 74]],
+  4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+  5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]],
+  6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]],
+};
+function paintDice(face, value) {
+  face.innerHTML = "";
+  for (const [x, y] of DICE_DOTS[value]) {
+    const dot = document.createElement("i");
+    dot.style.left = x + "%";
+    dot.style.top = y + "%";
+    face.appendChild(dot);
+  }
+}
+(function wireDice() {
+  const btn = $("btn-dice");
+  const face = $("dice-face");
+  if (!btn || !face || typeof btn.addEventListener !== "function") return;
+  paintDice(face, 5);
+  let rolling = false;
+  btn.addEventListener("click", () => {
+    if (rolling) return;
+    rolling = true;
+    face.classList.add("rolling");
+    const modes = ["judete", "relief", "orase", "mix"];
+    const pick = modes[Math.floor(Math.random() * modes.length)];
+    let ticks = 0;
+    const iv = setInterval(() => {
+      paintDice(face, 1 + Math.floor(Math.random() * 6));
+      if (++ticks >= 9) {
+        clearInterval(iv);
+        face.classList.remove("rolling");
+        rolling = false;
+        startGame(pick);
+      }
+    }, 70);
+  });
+})();
+
+/* ---------- Harta vie: județe care pulsează și răspund la apăsare ---------- */
+(function livingMap() {
+  if (typeof window === "undefined" || typeof document.querySelectorAll !== "function") return;
+  const note = $("map-live-note");
+  const paths = [...document.querySelectorAll(".map-board .county")];
+  if (!note || paths.length === 0) return;
+  const capitalOf = Object.fromEntries(COUNTIES);
+  let current = null;
+  function spotlight(path, announce) {
+    if (current) current.classList.remove("county-live");
+    current = path;
+    if (!path) return;
+    path.classList.add("county-live");
+    if (announce) {
+      const county = path.dataset.county;
+      const region = COUNTY_REGION[county] || "";
+      note.textContent = `${county} · reședința ${capitalOf[county] || "—"}${region ? " · " + region : ""}`;
+    }
+  }
+  for (const path of paths) {
+    path.addEventListener("click", () => spotlight(path, true));
+    path.addEventListener("mouseenter", () => spotlight(path, true));
+  }
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduced) {
+    setInterval(() => {
+      if (screens.start.hidden || document.hidden) return;
+      spotlight(paths[Math.floor(Math.random() * paths.length)], false);
+    }, 3800);
+  }
+})();
 
 renderHighscore();
 showScreen("start");
@@ -1742,7 +1838,7 @@ function themeApply(pref) {
   const meta = typeof document.querySelector === "function"
     ? document.querySelector('meta[name="theme-color"]') : null;
   if (meta && meta.setAttribute) {
-    meta.setAttribute("content", resolved === "dark" ? "#0b1220" : "#f6f1e7");
+    meta.setAttribute("content", resolved === "dark" ? "#122b20" : "#21513d");
   }
   return resolved;
 }
@@ -1908,6 +2004,6 @@ if (typeof module !== "undefined" && module.exports) {
     mp, mpReset, mpHostOnData, mpGuestOnData, mpHostLeft, mpStartRace,
     mpJoinRoom, mpCreateRoom, mpUniqueName, mpSanitizePlayers, renderPodium,
     lbClampEntry, lbLoadLocal, lbSaveLocal, lbSort, lbOnGameEnd, lbRefresh, lbCategory, lbOnMultiplayerEnd, lbSetTab, lbRender,
-    xmasDefaultForDate, xmasInitialEnabled, themeNormalize, themeResolve, themeApply, mapFeedback,
+    xmasDefaultForDate, xmasInitialEnabled, themeNormalize, themeResolve, themeApply, mapFeedback, clearMapHighlights,
   });
 }

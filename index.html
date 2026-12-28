@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="GeoQuiz România — cucerește harta: joc de geografie cu județe, reședințe, relief, râuri și orașe.">
+  <meta name="description" content="GeoQuiz România — cucerește harta: joc de geografie cu județe, reședințe, relief, râuri și orașe. Doar web: se joacă direct în browser, fără instalare și fără aplicație de descărcat.">
   <title>GeoQuiz România — Cucerirea hărții</title>
-  <meta name="theme-color" content="#f6f1e7">
+  <meta name="theme-color" content="#21513d">
   <script>
     // Temă înainte de primul paint, ca să nu clipească pagina (flash).
     (function () {
@@ -20,7 +20,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Lora:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Lora:ital,wght@0,600;0,700;1,600;1,700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -45,7 +45,7 @@
         </div>
         <button id="btn-xmas-toggle" class="xmas-toggle" type="button" aria-pressed="false">Tema de Crăciun: oprită</button>
       </div>
-      <p class="tagline">Cucerește harta, teritoriu cu teritoriu. Geografie, ca un joc de societate.</p>
+      <p class="tagline">Cucerește județe, ține-ți seria, ia coroana. Geografie ca joc de societate — nu ca temă pentru acasă. <strong>Doar web:</strong> se joacă direct în browser, nimic de instalat.</p>
     </header>
 
     <!-- Start screen -->
@@ -151,13 +151,14 @@
               <g class="city city-capital"><circle class="city-dot" cx="605" cy="617" r="5"><title>București — reședința județului București</title></circle><text class="city-label" x="613" y="622" text-anchor="start">București</text></g>
             </g>
           </svg>
-          <figcaption>9 regiuni istorice · 42 de județe · reședințele pe hartă
+          <figcaption><span class="map-live-note" id="map-live-note">harta e vie: apasă pe un județ</span>9 regiuni istorice · 42 de județe · reședințele pe hartă
             <span class="map-coords">45°56′N · 24°59′E</span>
           </figcaption>
         </figure>
 
         <div class="campaign-column">
-          <h2 class="section-title"><span>Alege modul de joc</span></h2>
+          <h2 class="section-title"><span>Alege-ți bătălia</span></h2>
+          <p class="hand-note">fiecare răspuns corect = un teritoriu cucerit. greșești, îl pierzi. simplu.</p>
           <div class="difficulty" role="group" aria-label="Alege dificultatea">
             <span class="difficulty-label">Dificultate</span>
             <div class="difficulty-options">
@@ -179,7 +180,7 @@
               <span class="mode-seal" aria-hidden="true">I</span>
               <span class="mode-body">
                 <span class="mode-title">Județe &amp; reședințe</span>
-                <span class="mode-desc">Toate cele 41 de județe + Bucureștiul</span>
+                <span class="mode-desc">41 de județe + Bucureștiul. Le știi reședințele sau bluffezi?</span>
               </span>
               <span class="mode-arrow" aria-hidden="true">›</span>
             </button>
@@ -187,7 +188,7 @@
               <span class="mode-seal" aria-hidden="true">II</span>
               <span class="mode-body">
                 <span class="mode-title">Relief &amp; râuri</span>
-                <span class="mode-desc">Munți, vârfuri, râuri, Delta Dunării</span>
+                <span class="mode-desc">Carpați, vârfuri, râuri și Delta. Fără hartă în față, ca la tablă.</span>
               </span>
               <span class="mode-arrow" aria-hidden="true">›</span>
             </button>
@@ -195,7 +196,7 @@
               <span class="mode-seal" aria-hidden="true">III</span>
               <span class="mode-body">
                 <span class="mode-title">Orașe</span>
-                <span class="mode-desc">Orașe, regiuni și vecini</span>
+                <span class="mode-desc">Orașe, regiuni și vecini supărați că i-ai uitat.</span>
               </span>
               <span class="mode-arrow" aria-hidden="true">›</span>
             </button>
@@ -203,12 +204,13 @@
               <span class="mode-seal" aria-hidden="true">IV</span>
               <span class="mode-body">
                 <span class="mode-title">Mix total</span>
-                <span class="mode-desc">Din toate categoriile, amestecate</span>
+                <span class="mode-desc">Totul amestecat. Modul pentru cei care zic „dă-mi greu”.</span>
               </span>
               <span class="mode-arrow" aria-hidden="true">›</span>
             </button>
           </div>
 
+          <button id="btn-dice" class="btn-dice" type="button"><span class="dice-face" id="dice-face" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Nu știi ce să alegi? Aruncă zarul</span></button>
           <p id="highscore-start" class="highscore" hidden></p>
           <p class="hint">Poți răspunde și cu tastele <kbd>1</kbd>–<kbd>4</kbd> sau <kbd>A</kbd>–<kbd>D</kbd>; <kbd>Enter</kbd> trece la întrebarea următoare.</p>
         </div>
@@ -216,7 +218,8 @@
 
       <section id="mp-section" class="mp-section" aria-label="Multiplayer">
         <h2 class="section-title"><span>Joacă cu prietenii</span></h2>
-        <p class="mp-desc">Aceleași întrebări pentru toți, clasament live. Cine răspunde rapid și corect câștigă.</p>
+        <p class="hand-note">prietenia rezistă. orgoliul, mai greu.</p>
+        <p class="mp-desc">Aceleași întrebări pentru toți, în același timp. Rapid + corect = coroana. Restul dau berea.</p>
         <label class="mp-label" for="mp-nickname">Numele tău</label>
         <input id="mp-nickname" class="mp-input" type="text" maxlength="20" placeholder="Ex: Razvan" autocomplete="off">
         <div class="mp-actions">
@@ -230,8 +233,8 @@
       </section>
 
       <section id="hof-section" class="hof-section" aria-label="Clasament">
-        <h2 class="section-title"><span>Clasament</span></h2>
-        <p class="mp-desc">Cei mai buni jucători ai hărții, solo și multiplayer separat. Recordul tău local rămâne pe acest dispozitiv.</p>
+        <h2 class="section-title"><span>Cine conduce harta</span></h2>
+        <p class="mp-desc">Solo și multiplayer, separat, ca să nu ne certăm. Recordul tău local rămâne pe dispozitivul ăsta.</p>
         <div class="hof-tabs" role="tablist" aria-label="Tip de clasament">
           <button id="hof-tab-solo" class="hof-tab hof-tab-active" type="button" role="tab" aria-selected="true">Solo</button>
           <button id="hof-tab-mp" class="hof-tab" type="button" role="tab" aria-selected="false">Multiplayer</button>
@@ -400,7 +403,7 @@
     </section>
 
     <footer class="app-footer">
-      <p>GeoQuiz România · geografie pe harta reală</p>
+      <p>GeoQuiz România · doar web, direct în browser, fără instalare · făcut de mână, pe harta reală · <span class="hand-note-inline">dacă pierzi, mai o rundă</span></p>
     </footer>
   </main>
 

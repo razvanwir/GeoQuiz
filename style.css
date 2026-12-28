@@ -590,6 +590,9 @@ body.xmas .xmas-ribbon { display: inline-block !important; }
 .feedback-map .ro-map { width: 100%; height: auto; display: block; }
 .feedback-map .region-label { display: none; }
 .feedback-map .city-label { display: none; }
+/* Mini-harta din feedback arată DOAR județul întrebării: pulsul hărții
+   vii de pe start nu are ce căuta aici, chiar dacă clona îl moștenește. */
+.feedback-map .ro-map .county.county-live { stroke: #fff7e2; stroke-width: 1.7; filter: none; }
 
 /* ---------- Comutatoare header: temă + Crăciun ---------- */
 .header-controls {
@@ -639,7 +642,7 @@ html[data-theme="dark"] {
   --shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 14px 34px rgba(0, 0, 0, 0.4);
 }
 html[data-theme="dark"] body { background: var(--bg); }
-html[data-theme="dark"] html[data-theme="dark"] html[data-theme="dark"] .xmas-ribbon { background: #14351f; color: #8fe3ae; }
+html[data-theme="dark"] .xmas-ribbon { background: #14351f; color: #8fe3ae; }
 html[data-theme="dark"] .difficulty-btn.difficulty-active,
 html[data-theme="dark"] .hof-tab-active { background: var(--accent); color: #1a1206; }
 html[data-theme="dark"] .btn-primary { background: var(--accent); border-color: var(--accent); color: #1a1206; }
@@ -647,7 +650,7 @@ html[data-theme="dark"] .mode-card--mix { background: #1d2c4f; border-color: #33
 html[data-theme="dark"] .mode-card--mix .mode-desc { color: var(--mix-desc); }
 html[data-theme="dark"] .hud-seal--crimson { background: #2a3c66; color: #ffffff; }
 html[data-theme="dark"] .answer-btn.correct { color: #b9f0d2; }
-html[data-theme="dark"] html[data-theme="dark"] html[data-theme="dark"] .region-borders path { stroke: rgba(238, 242, 250, 0.5); }
+html[data-theme="dark"] .region-borders path { stroke: rgba(32, 48, 31, 0.55); }
 html[data-theme="dark"] .ro-map { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55)); }
 html[data-theme="dark"] .region-transilvania { fill: #4a7fb5; }
 html[data-theme="dark"] .region-muntenia { fill: #c96a52; }
@@ -674,7 +677,7 @@ html[data-theme="dark"] .lb-track { background: #26355a; }
   display: inline-flex; align-items: center; justify-content: center;
   gap: clamp(10px, 2vw, 18px);
   padding: clamp(18px, 3vw, 24px) clamp(30px, 6vw, 54px) clamp(10px, 2vw, 16px);
-  background: linear-gradient(180deg, #7d1019, #a31621 45%, #7d1019);
+  background: #8f1420;
   border: 1px solid #c9a227;
   outline: 3px double rgba(201, 162, 39, 0.55); outline-offset: 4px;
   box-shadow: 0 10px 28px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18);
@@ -700,3 +703,398 @@ html[data-theme="dark"] .lb-track { background: #26355a; }
 .heraldic-rule i:nth-child(3) { background: #c1272d; }
 .banner .santa-hat { width: 0.6em; top: -0.34em; right: -0.44em; transform: rotate(18deg); }
 .brand h1.logo .title-word { padding-right: 0.22em; }
+
+
+/* ============================================================
+   REMAKE 2026-12-28 — masă de joc, nu template.
+   Felt verde ca tabla de Triviador, harta e o planșă de hârtie
+   prinsă cu pioneze, modurile sunt cărți de joc ușor strâmbe,
+   notițe scrise de mână pe margine. Zero gradiente.
+   ============================================================ */
+:root {
+  --felt: #21513d;
+  --felt-dark: #173d2d;
+  --paper: #fff7e2;
+  --paper-2: #fdf0d2;
+  --ink: #20301f;
+  --ink-soft: #4a5a44;
+  --line: #20301f;
+  --accent: #d98a16;
+  --accent-dark: #a86408;
+  --accent-soft: #fbe3b8;
+  --card: var(--paper);
+  --surface-soft: #fffdf4;
+  --track: #e7d9b4;
+  --muted: #66735c;
+  --shadow: 7px 7px 0 rgba(10, 26, 18, 0.35);
+  --hand: "Caveat", "Segoe Print", cursive;
+}
+body { background: var(--felt); }
+body::before {
+  content: ""; position: fixed; inset: 10px; z-index: 0; pointer-events: none;
+  border: 2px dashed rgba(243, 236, 217, 0.35); border-radius: 18px;
+}
+.tagline { color: #f3ecd9; }
+.app-footer { color: #d8e2c8; }
+.hand-note {
+  font-family: var(--hand); font-size: 1.45rem; font-weight: 700; line-height: 1.1;
+  color: #a31621; transform: rotate(-1.2deg); margin: -6px 0 16px 4px;
+}
+.hand-note-inline { font-family: var(--hand); font-size: 1.25rem; color: #f0c75e; }
+.logo-lockup.banner { transform: rotate(-1deg); }
+.theme-switch { background: var(--paper); border: 2px solid var(--ink); }
+.theme-btn { color: var(--ink-soft); }
+.theme-btn.theme-active { background: var(--ink); color: var(--paper); }
+.xmas-toggle { background: var(--paper); border: 2px solid var(--ink); color: var(--ink); }
+
+.panel, .mp-section, .hof-section, .campaign-column {
+  background: var(--paper); border: 2px solid var(--ink);
+  border-radius: 14px; box-shadow: var(--shadow); color: var(--ink);
+}
+.mp-section { transform: rotate(-0.25deg); }
+.hof-section { transform: rotate(0.2deg); }
+.section-title span { text-decoration: underline wavy var(--accent) 2.5px; text-underline-offset: 7px; }
+.section-title::after { display: none; }
+
+/* Harta = planșă de hârtie prinsă pe masă */
+.map-board {
+  background: var(--paper); border: 2px solid var(--ink); border-radius: 8px;
+  box-shadow: var(--shadow); transform: rotate(-0.35deg);
+  outline: 2px dashed rgba(32, 48, 31, 0.35); outline-offset: -12px;
+}
+.map-board::before, .map-board::after {
+  content: ""; position: absolute; top: 10px; width: 16px; height: 16px; border-radius: 50%;
+  background: #c1272d; border: 2px solid var(--ink); z-index: 2;
+  box-shadow: 2px 3px 0 rgba(10, 26, 18, 0.3);
+}
+.map-board::before { left: 14px; }
+.map-board::after { right: 14px; background: #2456a6; }
+.map-board figcaption { color: var(--ink-soft); }
+.map-live-note {
+  font-family: var(--hand); font-size: 1.5rem; font-weight: 700; color: #a31621;
+  transform: rotate(-1.5deg); width: 100%; text-align: center; min-height: 1.2em;
+}
+.ro-map .county { stroke: #fff7e2; stroke-width: 1.7; cursor: pointer; }
+.region-transilvania { fill: #4f86b8; } .region-muntenia { fill: #d96f4e; }
+.region-banat { fill: #5da271; } .region-moldova { fill: #9a6bb5; }
+.region-crisana { fill: #7d7fc4; } .region-dobrogea { fill: #3fa7a0; }
+.region-oltenia { fill: #e39a3b; } .region-maramures { fill: #d9b83c; }
+.region-bucovina { fill: #8aa653; }
+.ro-map .county:hover { filter: brightness(1.13) saturate(1.15); }
+.ro-map .county.county-live {
+  stroke: #20301f; stroke-width: 3.2;
+  filter: brightness(1.16) saturate(1.2) drop-shadow(0 3px 0 rgba(32,48,31,0.45));
+}
+.ro-map .city-dot { fill: #ffffff; stroke: #20301f; }
+.ro-map .city-capital .city-dot { fill: #d98a16; }
+.ro-map .city-label, .ro-map .region-label { fill: #20301f; stroke: rgba(255,247,226,0.75); }
+
+/* Cărți de joc, ușor strâmbe, fiecare cu culoarea ei */
+.modes { gap: 13px; }
+.mode-card {
+  background: #fffdf4; border: 2px solid var(--ink); border-radius: 12px;
+  box-shadow: 4px 4px 0 rgba(32, 48, 31, 0.85); color: var(--ink);
+}
+.mode-card:nth-child(odd) { transform: rotate(-0.45deg); }
+.mode-card:nth-child(even) { transform: rotate(0.4deg); }
+.mode-card:hover, .mode-card:focus-visible {
+  transform: rotate(0) translateY(-3px); border-color: var(--ink);
+  box-shadow: 6px 7px 0 rgba(32, 48, 31, 0.85);
+}
+.mode-card:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 rgba(32,48,31,0.85); }
+.mode-seal {
+  border-radius: 0; color: #fff7e2; border: 2px solid var(--ink);
+  clip-path: polygon(50% 0, 100% 18%, 100% 62%, 50% 100%, 0 62%, 0 18%);
+  padding-bottom: 8px;
+}
+.mode-card:nth-child(1) .mode-seal { background: #4f86b8; }
+.mode-card:nth-child(2) .mode-seal { background: #5da271; }
+.mode-card:nth-child(3) .mode-seal { background: #d96f4e; }
+.mode-card--mix { background: #20301f; color: #fff7e2; }
+.mode-card--mix .mode-desc { color: #e7d9b4; }
+.mode-card--mix .mode-seal { background: #d98a16; color: #20301f; }
+.mode-desc { color: var(--ink-soft); }
+.difficulty-options { background: var(--paper-2); border: 2px solid var(--ink); border-radius: 12px; }
+.difficulty-btn { border-radius: 8px; color: var(--ink-soft); }
+.difficulty-btn.difficulty-active { background: #a31621; color: #fff7e2; box-shadow: none; }
+.intro { color: var(--ink-soft); }
+
+.btn-dice {
+  display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 16px;
+  padding: 13px 16px; font-family: inherit; font-size: 1rem; font-weight: 800;
+  color: var(--ink); background: var(--paper-2);
+  border: 2px dashed var(--ink); border-radius: 12px; cursor: pointer;
+  transform: rotate(-0.4deg);
+}
+.btn-dice:hover, .btn-dice:focus-visible { transform: rotate(0) translateY(-2px); background: #fbe3b8; }
+.dice-face {
+  position: relative; flex: 0 0 auto; width: 42px; height: 42px;
+  background: #ffffff; border: 2px solid var(--ink); border-radius: 9px;
+  box-shadow: 3px 3px 0 rgba(32,48,31,0.8);
+}
+.dice-face i {
+  position: absolute; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--ink); transform: translate(-50%, -50%);
+}
+.dice-face.rolling { animation: dice-roll 0.12s linear infinite; }
+@keyframes dice-roll { 0% { transform: rotate(-7deg); } 50% { transform: rotate(7deg) translateY(-2px); } 100% { transform: rotate(-7deg); } }
+
+/* Butoane ca piese de joc: apăsare reală, umbră tare */
+.btn-primary, .btn-secondary {
+  border: 2px solid var(--ink); border-radius: 12px;
+  box-shadow: 4px 4px 0 rgba(32, 48, 31, 0.85);
+}
+.btn-primary { background: #a31621; color: #fff7e2; }
+.btn-secondary { background: #fffdf4; color: var(--ink); }
+.btn-primary:hover:not(:disabled), .btn-secondary:hover { transform: translate(-1px, -2px); box-shadow: 6px 7px 0 rgba(32,48,31,0.85); }
+.btn-primary:active:not(:disabled), .btn-secondary:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 rgba(32,48,31,0.85); }
+.mp-input { background: #fffdf4; border: 2px solid var(--ink); border-radius: 10px; color: var(--ink); }
+.mp-input::placeholder { color: #8a9478; }
+.hof-tabs { background: var(--paper-2); border: 2px solid var(--ink); border-radius: 12px; }
+.hof-tab { border-radius: 8px; color: var(--ink-soft); }
+.hof-tab.hof-tab-active { background: #20301f; color: #fff7e2; box-shadow: none; }
+
+/* Joc: HUD ca monede, răspunsuri ca cărți */
+.hud-seal {
+  background: #f0c75e; border: 2px solid var(--ink); color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--paper), 3px 3px 0 rgba(32,48,31,0.7);
+}
+.hud-seal--gold { background: #d98a16; color: #fff7e2; }
+.hud-seal--crimson { background: #a31621; color: #fff7e2; }
+.hud-label { color: var(--ink-soft); }
+.timer-track { background: var(--paper-2); border: 2px solid var(--ink); height: 14px; }
+.timer-bar { background: #5da271; border-radius: 0; }
+.timer-bar.warning { background: #e39a3b; }
+.timer-bar.danger { background: #c1272d; }
+.territory {
+  width: 15px; height: 15px; border-radius: 3px; transform: rotate(45deg);
+  background: var(--paper-2); border: 2px solid var(--ink);
+}
+.territory-won { background: #d98a16; }
+.territory-lost { background: #c1272d; }
+.territory-current { background: #fffdf4; box-shadow: 0 0 0 3px #a31621; }
+.btn-lifeline, .btn-quit { border: 2px solid var(--ink); border-radius: 999px; background: #fffdf4; color: var(--ink); }
+.btn-quit { color: #a31621; }
+.question-category { color: #a31621; }
+.answer-btn {
+  background: #fffdf4; border: 2px solid var(--ink); border-radius: 12px; color: var(--ink);
+  box-shadow: 4px 4px 0 rgba(32, 48, 31, 0.8);
+}
+.answer-btn:nth-child(odd) { transform: rotate(-0.3deg); }
+.answer-btn:nth-child(even) { transform: rotate(0.3deg); }
+.answer-btn:hover:not(:disabled), .answer-btn:focus-visible {
+  transform: rotate(0) translateY(-3px); border-color: var(--ink);
+  box-shadow: 6px 7px 0 rgba(32, 48, 31, 0.8);
+}
+.answer-key { background: var(--paper-2); border: 2px solid var(--ink); border-radius: 50%; color: var(--ink); }
+.answer-btn.correct { background: #cdeeda; border-color: var(--ink); color: #14532d; }
+.answer-btn.correct .answer-key { background: #2e9e63; color: #ffffff; }
+.answer-btn.wrong { background: #f8d7d2; border-color: var(--ink); }
+.answer-btn.wrong .answer-key { background: #c1272d; color: #ffffff; }
+.feedback { background: var(--paper-2); border: 2px dashed var(--ink); border-radius: 12px; }
+.feedback-title.good { color: #1d7a4f; }
+.feedback-title.bad { color: #a31621; }
+.feedback-fact { color: var(--ink-soft); }
+
+/* Clasamente ca listă scrisă pe hârtie */
+.lb-row { background: #fffdf4; border: 2px solid var(--ink); border-radius: 10px; }
+.lb-row.lb-me, .lb-row.lb-winner, .hof-rank-1 { background: #fbe3b8; border-color: var(--ink); }
+.lb-pos { background: var(--paper-2); border: 2px solid var(--ink); color: var(--ink); }
+.lb-winner .lb-pos, .hof-rank-1 .lb-pos { background: #d98a16; color: #fff7e2; }
+.lb-track { background: var(--paper-2); border: 1.5px solid var(--ink); }
+.lb-fill { background: #a31621; }
+.lb-meta { color: var(--ink-soft); } .lb-meta strong { color: var(--ink); }
+.hof-status, .mp-desc { color: var(--ink-soft); }
+.review-item { background: #f8d7d2; border: 2px solid var(--ink); border-radius: 10px; }
+.review-a { color: var(--ink-soft); }
+.lobby-code { background: var(--paper-2); border: 2px dashed var(--ink); border-radius: 12px; color: var(--ink); }
+.lobby-player { background: #fffdf4; border: 2px solid var(--ink); border-radius: 10px; }
+.lobby-player.lb-me { background: #fbe3b8; }
+.end-grade, .lobby-mode-line { color: var(--ink-soft); }
+.stat-label { color: var(--ink-soft); }
+
+/* Întunecat: aceeași masă, seara. Planșa rămâne hârtie. */
+html[data-theme="dark"] body { background: #122b20; }
+html[data-theme="dark"] .panel, html[data-theme="dark"] .mp-section,
+html[data-theme="dark"] .hof-section, html[data-theme="dark"] .campaign-column {
+  background: #1d3327; color: #f3ecd9; border-color: #0a1710;
+  box-shadow: 7px 7px 0 rgba(0,0,0,0.45);
+}
+html[data-theme="dark"] .intro, html[data-theme="dark"] .mp-desc,
+html[data-theme="dark"] .hof-status, html[data-theme="dark"] .mode-desc,
+html[data-theme="dark"] .end-grade, html[data-theme="dark"] .feedback-fact,
+html[data-theme="dark"] .lb-meta, html[data-theme="dark"] .review-a { color: #c9d4b8; }
+html[data-theme="dark"] .hand-note { color: #f0c75e; }
+html[data-theme="dark"] .mode-card, html[data-theme="dark"] .answer-btn,
+html[data-theme="dark"] .lb-row, html[data-theme="dark"] .lobby-player { background: #274434; color: #f3ecd9; border-color: #0a1710; }
+html[data-theme="dark"] .mode-card--mix { background: #0f2018; }
+html[data-theme="dark"] .answer-key { background: #1d3327; color: #f3ecd9; }
+html[data-theme="dark"] .answer-btn.correct { background: #1e4d33; color: #cdeeda; }
+html[data-theme="dark"] .answer-btn.wrong { background: #5a2320; color: #f8d7d2; }
+html[data-theme="dark"] .feedback { background: #16281e; border-color: #f0c75e; }
+html[data-theme="dark"] .mp-input { background: #16281e; color: #f3ecd9; border-color: #0a1710; }
+html[data-theme="dark"] .difficulty-options, html[data-theme="dark"] .hof-tabs { background: #16281e; border-color: #0a1710; }
+html[data-theme="dark"] .difficulty-btn, html[data-theme="dark"] .hof-tab { color: #c9d4b8; }
+html[data-theme="dark"] .btn-dice { background: #274434; color: #f3ecd9; border-color: #f0c75e; }
+html[data-theme="dark"] .btn-secondary { background: #274434; color: #f3ecd9; }
+html[data-theme="dark"] .hud-label, html[data-theme="dark"] .stat-label { color: #c9d4b8; }
+html[data-theme="dark"] .lb-pos { background: #1d3327; color: #f3ecd9; }
+html[data-theme="dark"] .lb-meta strong { color: #f3ecd9; }
+html[data-theme="dark"] .review-item { background: #5a2320; }
+html[data-theme="dark"] .lobby-code { background: #16281e; color: #f0c75e; border-color: #f0c75e; }
+
+/* ---------- Dark mode, reparat după remake ----------
+   Remake-ul folosește --ink ca bordură închisă pe hârtie, dar în dark
+   --ink e text deschis: fără blocul ăsta, controalele rămâneau deschise
+   cu text aproape alb, iar bordurile deveneau albe și groase. Aici
+   masa rămâne aceeași, doar seara: verde închis, crem, auriu, negru. */
+html[data-theme="dark"] {
+  --bg: #122b20;
+  --felt: #122b20;
+  --felt-dark: #0d2118;
+  --ink: #f3ecd9;
+  --ink-soft: #c9d4b8;
+  --line: #0a1710;
+  --accent: #f0c75e;
+  --accent-dark: #f0c75e;
+  --accent-soft: #4a3a18;
+  --card: #1d3327;
+  --surface-soft: #16281e;
+  --track: #16281e;
+  --muted: #a9b99b;
+  --placeholder: #9fb09a;
+  --primary-bg: #f0c75e;
+  --primary-ink: #20301f;
+  --shadow: 7px 7px 0 rgba(0, 0, 0, 0.45);
+}
+html[data-theme="dark"] ::selection { background: #f0c75e; color: #20301f; }
+html[data-theme="dark"] button:focus-visible,
+html[data-theme="dark"] input:focus-visible,
+html[data-theme="dark"] select:focus-visible { outline-color: rgba(240, 199, 94, 0.75); }
+
+/* Header: comutatoarele nu mai sunt hârtie deschisă */
+html[data-theme="dark"] .brand-eyebrow { color: #f0c75e; }
+html[data-theme="dark"] .brand-eyebrow::before,
+html[data-theme="dark"] .brand-eyebrow::after { background: rgba(243, 236, 217, 0.35); }
+html[data-theme="dark"] .theme-switch { background: #16281e; border-color: #0a1710; box-shadow: 3px 3px 0 rgba(0,0,0,0.4); }
+html[data-theme="dark"] .theme-btn { color: #c9d4b8; }
+html[data-theme="dark"] .theme-btn:hover:not(.theme-active) { color: #f3ecd9; }
+html[data-theme="dark"] .theme-btn.theme-active { background: #f0c75e; color: #20301f; }
+html[data-theme="dark"] .xmas-toggle { background: #16281e; border-color: #0a1710; color: #f3ecd9; box-shadow: 3px 3px 0 rgba(0,0,0,0.4); }
+html[data-theme="dark"] .xmas-toggle:hover,
+html[data-theme="dark"] .xmas-toggle:focus-visible { background: #1d3327; border-color: #f0c75e; color: #f0c75e; }
+
+/* Planșa hărții rămâne hârtie, dar tonată pentru seară, nu albă orbitoare */
+html[data-theme="dark"] .map-board {
+  background: #e9dcbc; border-color: #0a1710;
+  outline-color: rgba(32, 48, 31, 0.4);
+  box-shadow: 7px 7px 0 rgba(0,0,0,0.45);
+}
+html[data-theme="dark"] .map-board::before,
+html[data-theme="dark"] .map-board::after { border-color: #20301f; }
+html[data-theme="dark"] .map-board figcaption { color: #4a5a44; }
+html[data-theme="dark"] .map-coords { color: #66735c; }
+html[data-theme="dark"] .map-live-note { color: #a31621; }
+html[data-theme="dark"] .ro-map .county { stroke: #e9dcbc; }
+html[data-theme="dark"] .region-transilvania { fill: #4f86b8; }
+html[data-theme="dark"] .region-muntenia { fill: #d96f4e; }
+html[data-theme="dark"] .region-banat { fill: #5da271; }
+html[data-theme="dark"] .region-moldova { fill: #9a6bb5; }
+html[data-theme="dark"] .region-crisana { fill: #7d7fc4; }
+html[data-theme="dark"] .region-dobrogea { fill: #3fa7a0; }
+html[data-theme="dark"] .region-oltenia { fill: #e39a3b; }
+html[data-theme="dark"] .region-maramures { fill: #d9b83c; }
+html[data-theme="dark"] .region-bucovina { fill: #8aa653; }
+html[data-theme="dark"] .ro-map .city-dot { fill: #fff7e2; stroke: #20301f; }
+html[data-theme="dark"] .ro-map .city-capital .city-dot { fill: #d98a16; stroke: #20301f; }
+html[data-theme="dark"] .ro-map .city-label,
+html[data-theme="dark"] .ro-map .region-label { fill: #20301f; stroke: rgba(233, 220, 188, 0.8); }
+
+/* Cărți, butoane și câmpuri: borduri negre, nu albe */
+html[data-theme="dark"] .mode-card,
+html[data-theme="dark"] .answer-btn {
+  border-color: #0a1710; box-shadow: 4px 4px 0 rgba(0,0,0,0.55);
+}
+html[data-theme="dark"] .mode-card:hover,
+html[data-theme="dark"] .mode-card:focus-visible,
+html[data-theme="dark"] .answer-btn:hover:not(:disabled),
+html[data-theme="dark"] .answer-btn:focus-visible {
+  border-color: #0a1710; box-shadow: 6px 7px 0 rgba(0,0,0,0.55);
+}
+html[data-theme="dark"] .mode-card:active,
+html[data-theme="dark"] .answer-btn:active:not(:disabled) { box-shadow: 2px 2px 0 rgba(0,0,0,0.55); }
+html[data-theme="dark"] .mode-seal { border-color: #0a1710; }
+html[data-theme="dark"] .mode-card--mix { border-color: #0a1710; color: #f3ecd9; }
+html[data-theme="dark"] .mode-card--mix .mode-desc { color: #c9d4b8; }
+html[data-theme="dark"] .mode-arrow { color: #a9b99b; }
+html[data-theme="dark"] .mode-card:hover .mode-arrow { color: #f0c75e; }
+html[data-theme="dark"] .difficulty-options,
+html[data-theme="dark"] .hof-tabs { border-color: #0a1710; }
+html[data-theme="dark"] .difficulty-btn:hover:not(.difficulty-active),
+html[data-theme="dark"] .hof-tab:hover:not(.hof-tab-active) { color: #f3ecd9; }
+html[data-theme="dark"] .difficulty-btn.difficulty-active { background: #a31621; color: #fff7e2; }
+html[data-theme="dark"] .hof-tab.hof-tab-active { background: #f0c75e; color: #20301f; }
+html[data-theme="dark"] .btn-dice:hover,
+html[data-theme="dark"] .btn-dice:focus-visible { background: #31543f; }
+html[data-theme="dark"] .dice-face { background: #fff7e2; border-color: #0a1710; box-shadow: 3px 3px 0 rgba(0,0,0,0.55); }
+html[data-theme="dark"] .dice-face i { background: #20301f; }
+html[data-theme="dark"] .btn-primary,
+html[data-theme="dark"] .btn-secondary { border-color: #0a1710; box-shadow: 4px 4px 0 rgba(0,0,0,0.55); }
+html[data-theme="dark"] .btn-primary { background: #a31621; color: #fff7e2; }
+html[data-theme="dark"] .btn-primary:hover:not(:disabled),
+html[data-theme="dark"] .btn-secondary:hover { box-shadow: 6px 7px 0 rgba(0,0,0,0.55); }
+html[data-theme="dark"] .btn-primary:active:not(:disabled),
+html[data-theme="dark"] .btn-secondary:active { box-shadow: 1px 1px 0 rgba(0,0,0,0.55); }
+html[data-theme="dark"] .mp-input::placeholder { color: #9fb09a; }
+html[data-theme="dark"] .mp-error,
+html[data-theme="dark"] .mp-banner { background: #5a2320; color: #f8d7d2; border: 2px solid #0a1710; }
+html[data-theme="dark"] .highscore { color: #f0c75e; }
+html[data-theme="dark"] .hint { color: #a9b99b; }
+html[data-theme="dark"] kbd { background: #16281e; border-color: #0a1710; color: #f3ecd9; }
+
+/* Joc: HUD, timer, teritorii și unelte lizibile pe verde închis */
+html[data-theme="dark"] .hud-seal {
+  background: #f0c75e; border-color: #0a1710; color: #20301f;
+  box-shadow: inset 0 0 0 3px #1d3327, 3px 3px 0 rgba(0,0,0,0.55);
+}
+html[data-theme="dark"] .hud-seal--gold { background: #d98a16; color: #20301f; }
+html[data-theme="dark"] .hud-seal--crimson { background: #a31621; color: #fff7e2; }
+html[data-theme="dark"] .timer-track { background: #16281e; border-color: #0a1710; }
+html[data-theme="dark"] .territory { background: #16281e; border-color: #0a1710; }
+html[data-theme="dark"] .territory-won { background: #d98a16; }
+html[data-theme="dark"] .territory-lost { background: #c1272d; }
+html[data-theme="dark"] .territory-current { background: #fff7e2; box-shadow: 0 0 0 3px #f0c75e; }
+html[data-theme="dark"] .btn-lifeline,
+html[data-theme="dark"] .btn-quit { background: #274434; border-color: #0a1710; color: #f3ecd9; }
+html[data-theme="dark"] .btn-lifeline:hover:not(:disabled) { border-color: #f0c75e; color: #f0c75e; }
+html[data-theme="dark"] .btn-quit { color: #ff9d94; }
+html[data-theme="dark"] .btn-quit:hover,
+html[data-theme="dark"] .btn-quit:focus-visible { background: #5a2320; border-color: #ff9d94; }
+html[data-theme="dark"] .question-category { color: #f0c75e; }
+html[data-theme="dark"] .answer-key { border-color: #0a1710; }
+html[data-theme="dark"] .answer-btn.correct .answer-key { background: #2e9e63; color: #ffffff; }
+html[data-theme="dark"] .answer-btn.wrong .answer-key { background: #c1272d; color: #ffffff; }
+html[data-theme="dark"] .feedback-title.good { color: #7ee2ae; }
+html[data-theme="dark"] .feedback-title.bad { color: #ff9d94; }
+
+/* Clasamente, lobby și final: rândurile evidențiate nu mai dispar */
+html[data-theme="dark"] .lb-row,
+html[data-theme="dark"] .lobby-player { border-color: #0a1710; }
+html[data-theme="dark"] .lb-row.lb-me,
+html[data-theme="dark"] .lb-row.lb-winner,
+html[data-theme="dark"] .hof-rank-1,
+html[data-theme="dark"] .lobby-player.lb-me { background: #4a3a18; border-color: #f0c75e; color: #f3ecd9; }
+html[data-theme="dark"] .lb-pos { border-color: #0a1710; }
+html[data-theme="dark"] .lb-winner .lb-pos,
+html[data-theme="dark"] .hof-rank-1 .lb-pos { background: #d98a16; color: #20301f; }
+html[data-theme="dark"] .hof-rank-2 .lb-pos { background: #31543f; color: #f3ecd9; }
+html[data-theme="dark"] .hof-rank-3 .lb-pos { background: #6e5230; color: #ffe9c9; }
+html[data-theme="dark"] .lb-track { background: #16281e; border-color: #0a1710; }
+html[data-theme="dark"] .lb-fill { background: #f0c75e; }
+html[data-theme="dark"] .hof-mode { color: #a9b99b; }
+html[data-theme="dark"] .review-item { border-color: #0a1710; color: #f3ecd9; }
+html[data-theme="dark"] .end-record,
+html[data-theme="dark"] .end-lb-status { color: #f0c75e; }
+html[data-theme="dark"] .lobby-code-label { color: #a9b99b; }
+html[data-theme="dark"] .lobby-mode-line strong,
+html[data-theme="dark"] .mp-desc strong { color: #f3ecd9; }
