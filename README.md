@@ -9,11 +9,11 @@
 **Doar web:** GeoQuiz se joacă direct în browser. Nu există aplicație de
 instalat sau de descărcat — deschizi linkul și joci.
 
-Joc de geografie, ca un joc de societate de cucerire:
-harta României împărțită în regiuni istorice, cu reședințele de județ
-marcate pe hartă (punct + etichetă, coordonate reale) —
-județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
-10 întrebări, contra cronometru.
+Harta României împărțită în regiuni istorice, cu reședințele de județ
+marcate pe hartă (punct + etichetă, coordonate reale): județe și
+reședințe, relief, râuri, orașe și regiuni, în runde rapide de
+10 întrebări, contra cronometru. Solo sau în cursă multiplayer cu
+prietenii, cu clasament global separat pentru fiecare.
 
 ## Ce e nou în 1.6.0
 
@@ -39,8 +39,11 @@ județe și reședințe, relief, râuri, orașe și regiuni, în runde rapide de
 Comutatorul **Luminos / Întunecat / Auto** din antet schimbă tema (masă de
 joc verde ziua sau seara, planșa hărții rămâne hârtie); alegerea se
 salvează în browser, iar pe Auto urmează tema sistemului. Separat,
-**Tema de Crăciun** pornește/oprește luminițele și ninsoarea (pornită
-automat în decembrie).
+**Tema de Crăciun** pornește/oprește ediția de sărbătoare: ninsoare fină,
+luminițe cu twinkle pe toată lățimea sus, căciulă de Moș pe titlu și
+insigna „Ediția de Crăciun" (pornită automat în decembrie și primele zile
+din ianuarie; alegerea se păstrează, iar cu `prefers-reduced-motion`
+ninsoarea nu pornește).
 
 ## Cum se joacă
 
@@ -116,18 +119,11 @@ mediu 100–150, greu 150–200 per răspuns corect).
 - Scorurile vin din client, deci clasamentul e bazat pe încredere, cu
   validare de bun-simț pe server (nume, mod, limite de scor/răspunsuri).
 
-## Ediția de Crăciun
-
-În decembrie și primele zile din ianuarie jocul poartă haine de sărbătoare:
-ninsoare fină, luminițe stock cu twinkle pe toată lățimea sus, căciulă de
-Moș pe titlu și insigna „Ediția de Crăciun". Se poate opri/porni oricând
-din butonul din antet;
-alegerea se păstrează. Cu `prefers-reduced-motion`, ninsoarea nu pornește.
-
 ## Ce conține
 
 - **93 de întrebări** în total:
-  - toate cele **41 de județe** (reședințe, inclusiv capcana clasică Ilfov → Buftea),
+  - toate cele **41 de județe** (reședințe, inclusiv capcana clasică Ilfov → Buftea;
+    Bucureștiul, municipiu separat, e pe hartă alături de ele),
     cu întrebări în ambele sensuri (județ → reședință și invers);
   - **26 de întrebări de relief și râuri**: vârfuri, Carpați, Dunăre, Delta
     Dunării, lacuri, câmpii, drumuri montane;
@@ -140,17 +136,20 @@ alegerea se păstrează. Cu `prefers-reduced-motion`, ninsoarea nu pornește.
 ## Tehnologie
 
 HTML, CSS și JavaScript pur, fără framework-uri și fără build. Dependențele externe sunt PeerJS (CDN, doar pentru multiplayer) și
-fonturile Playfair Display + Manrope (Google Fonts, doar pentru titluri; offline cade pe Georgia);
+fonturile Lora + Manrope + Caveat (Google Fonts; offline cade pe Georgia/system);
 single-player merge offline, direct din `index.html`. Clasamentul global
 folosește o Cloudflare Pages Function cu Workers KV; varianta Netlify folosește `@netlify/blobs` (vezi `package.json`).
 
 ```
 index.html     — structura paginii (start, joc, final, lobby, podium)
-style.css      — design curat modern: fundal cald deschis, bleumarin, accent chihlimbar,
-                 titluri Playfair Display serif + Manrope, teme luminos/întunecat
+style.css      — masă de joc cu felt verde, planșă de hârtie, cărți de joc;
+                 titluri Lora serif + Manrope, notițe Caveat, teme luminos/întunecat
 app.js         — banca de întrebări + logica jocului
 functions/api/leaderboard.js — API-ul clasamentului global (Cloudflare, live)
 wrangler.toml  — config Cloudflare Pages + binding KV
+_headers       — headere de securitate (Cloudflare Pages)
+_routes.json   — doar /api/* trece prin funcție, restul e static
+docs/banner.svg — bannerul din capul acestui README
 netlify.toml   — varianta Netlify: publish din rădăcină + folderul de funcții
 package.json   — doar dependența @netlify/blobs pentru varianta Netlify
 netlify/functions/leaderboard.mjs — același API, varianta Netlify
@@ -162,16 +161,19 @@ test-leaderboard-cloudflare.mjs — același handler, varianta Cloudflare/KV
 
 Teste: `node test-seeded.js && node test-functional.js && node test-leaderboard.mjs && node test-leaderboard-cloudflare.mjs`
 
-Pentru GitHub Pages: Settings → Pages → Deploy from branch `main`, folder
-`/ (root)` (clasamentul global nu merge acolo, cade pe cel local).
-
 ### Deploy pe Cloudflare Pages (live)
 
 Site-ul live e pe Cloudflare Pages. Deploy cu Wrangler sau integrare Git
 (drag-and-drop din dashboard nu compilează `functions/`, deci clasamentul
-nu ar merge): leagă un namespace Workers KV ca `LEADERBOARD_KV`, apoi
-publică rădăcina proiectului. Fără binding, API-ul răspunde 503 și jocul
-cade pe clasamentul local.
+nu ar merge):
+
+```
+npx wrangler pages deploy . --project-name razvanwir-geoquiz
+```
+
+`wrangler.toml` leagă namespace-ul Workers KV ca `LEADERBOARD_KV`
+(la un fork, creează propriul namespace și schimbă id-urile din fișier).
+Fără binding, API-ul răspunde 503 și jocul cade pe clasamentul local.
 
 ### Deploy manual pe Netlify (zip, variantă alternativă)
 
@@ -180,6 +182,17 @@ Arhiva trebuie să aibă **la rădăcină** (nu într-un subfolder):
 folderul `netlify/functions/` cu `leaderboard.mjs`. Fără `netlify.toml` +
 `package.json` + `netlify/`, funcția de clasament nu se publică și site-ul
 cade pe clasamentul local.
+
+## Limite cunoscute
+
+- Scorurile din clasamentul global vin din client: serverul validează
+  numele, modul și plafoanele de scor per dificultate, dar un scor
+  plauzibil trimis manual nu poate fi deosebit de unul jucat. E un
+  clasament între prieteni, nu unul anti-cheat.
+- Multiplayerul e peer-to-peer prin PeerJS: dacă gazda închide pagina,
+  camera se închide pentru toți; nu există reconectare în cursă.
+- Întrebările de județe acoperă cele 41 de județe; Bucureștiul apare pe
+  hartă și în întrebările de orașe, nu ca „județ" separat.
 
 ## De ce
 
